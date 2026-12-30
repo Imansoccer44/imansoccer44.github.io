@@ -424,7 +424,8 @@ function goal(){
   if (!S.jobs) return {at:[bays[0].x,bays[0].z], text:'Walk to a bench and start a job', p:0, y:4.9};
   if (!S.moon && S.stock >= MOON_COST){ const q = pads.find(q => q.id === 'moon'); return {at:[q.x,q.z], y:4.6, p:1, text:'You can unlock the Moon at the rocket'}; }
   { const q = pads.find(q => q.id === 'shop'); if (q.o && q.o.bundle && S.coins >= q.o.cost) return {at:[q.x,q.z], y:4.6, p:1, text:'You can buy all tools and the shop at once'}; }
-  let buyable = pads.filter(p => p.o && p.o.cost != null); const last = buyable.filter(p => p.id !== 'hire' && p.id !== 'train'); if (S.shop === MAX_TIER && last.length) buyable = last; if (!buyable.length) return {text:'Everything is built', p:1};
+  let buyable = pads.filter(p => p.o && p.o.cost != null); const last = buyable.filter(p => p.id !== 'hire' && p.id !== 'train'); if (S.shop === MAX_TIER) buyable = last;   // nothing left but crew upgrades: no goal box
+  if (!buyable.length) return {text:'', p:1};
   const q = buyable.reduce((a,b) => b.o.cost < a.o.cost ? b : a), can = S.coins >= q.o.cost;
   return {at:can ? [q.x,q.z] : null, y:TOOLS[q.id] || /hire|train/.test(q.id) ? 6 : 4.6, p:Math.min(1,S.coins/q.o.cost), text:can ? `Stand on the pad: ${q.o.t}` : `Next: ${q.o.t} (${fmt(q.o.cost)})`};
 }
@@ -434,7 +435,7 @@ function stepHud(dt){
   shown += (S.coins - shown)*(1 - Math.exp(-10*dt)); if (Math.abs(S.coins-shown) < 1) shown = S.coins; $('cash').textContent = fmt(shown);
   const o = goal(); arrow.visible = mode === 'play' && !!o.at; if (o.at){ arrow.position.set(o.at[0], o.y + Math.sin(T*4)*.25, o.at[1]); arrow.rotation.y = T*2; }
   hudWait -= dt; if (hudWait > 0) return; hudWait = .25; refreshPads(); showZones(); showRocket(); $('travel').hidden = !S.moon; $('travel').textContent = S.world === 'moon' ? 'To Earth' : 'To Moon'; $('other').hidden = !S.other; if (S.other) $('other').textContent = `${WORLDS[OTHER()].name} earns ${perSec(otherPassive())} a second`;
-  $('rate').textContent = S.workers ? `Crew earns ${perSec(crewNow())} a second` : 'No crew yet'; $('goalText').textContent = o.text; $('goalBar').style.width = o.p*100 + '%';
+  $('rate').textContent = S.workers ? `Crew earns ${perSec(crewNow())} a second` : 'No crew yet'; $('goalText').textContent = o.text; $('goal').hidden = !o.text; $('goalBar').style.width = o.p*100 + '%';
   $('stockBtn').hidden = !hasStock(); $('stockNum').textContent = `${fmt(S.stock)} Stock`; $('stockNext').hidden = !megaAny(); $('stockNext').replaceChildren(`+${fmt(S.pending)} when you reset`, ...(S.shop === MAX_TIER ? [document.createElement('br'), `Next at ${fmtUp(nextHere())} coins`] : [])); $('stockBar').style.width = (S.shop === MAX_TIER ? Math.min(1, held()/nextShareAt())*100 : 0) + '%';
   $('goal').style.top = innerWidth < 760 && innerHeight > 480 ? $('money').offsetTop + $('money').offsetHeight + 8 + 'px' : '';
   drawEvent();
