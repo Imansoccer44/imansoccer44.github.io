@@ -190,6 +190,7 @@ pad('shop', 1, 14.4, () => { const n = S.shop+1, s = SHOPS[n]; if (!s) return nu
   S.shop++; playUpgrade();
 }, false);
 pad('dragon', 8.6, 14.4, () => S.shop < MAX_TIER || hasDragon() ? null : {t:'Steel dragon', sub:`All work here ${DRAGON_SPEED}x faster`, cost:DRAGON_COST}, () => { S[W().dragon] = true; build(W().dragonId, true); banner('You built it all', 'Steel dragon', `It lives in front of the shop. Your ${W().name} shop now works ${DRAGON_SPEED}x faster`); }, false);
+pad('jet', -6.4, 14.4, () => S.shop < MAX_TIER || S.jet[S.world] ? null : {t:'Jet pack', sub:'Hold jump to fly, until a reset', cost:JET_COST}, () => { S.jet[S.world] = true; dressUp(me, S.shop); jetButton(); popup('Jet pack\nHold the Fly button to take off'); }, false);
 pad('market', -17, 15.4, () => hasStock() ? {t:'Stock exchange', sub:'Permanent upgrades', open:true} : null, openMarket);
 // two rocket pads, one for each of the other worlds
 const rocketPad = i => { const w = WORLD_IDS.filter(w => w !== S.world)[i], o = WORLDS[w]; if (!hasStock() || !isOpen(w) && w !== nextWorld()) return null;

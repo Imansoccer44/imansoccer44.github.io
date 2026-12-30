@@ -62,11 +62,6 @@ function drawMarket(){
     b.textContent = on ? `${o.name} shop` : `Unlock ${o.the}`; s.textContent = on ? `Yours forever. You are ${W().on || (S.world === 'space' ? 'in ' : 'on ')}${W().the}` : w === 'moon' ? 'A second shop. Jobs pay more, upgrades cost much more' : 'A floating space station. Jobs pay more, upgrades cost far more';
     q.textContent = on ? `Fly to ${back ? 'Earth' : o.the}` : `${fmt(o.unlock)} shares`; q.disabled = !on && S.stock < o.unlock; }
   $('marketInfo').textContent = `You have ${fmt(S.stock)} ${Math.floor(S.stock) === 1 ? 'share' : 'shares'} to spend. ` + (megaAny() ? `Your next reset pays ${fmt(S.pending)} more.` : 'At Mega Corp, saving coins builds up more for your next reset.') + (S.shop === MAX_TIER ? ` Reach ${fmtUp(nextHere())} coins to add one.` : '');
-  for (const w in JET_COST){
-    const o = WORLDS[w], e = $('perm-jet-' + w), [b,s] = e.querySelectorAll('b,span'), q = e.querySelector('button'), shut = !isOpen(w); e.hidden = shut && w !== nextWorld();
-    b.textContent = w === 'earth' ? 'Jet pack' : `${o.name} jet pack`; s.textContent = shut ? `Unlock ${o.the} first` : `Hold the jump button to fly ${w === 'space' ? 'in' : 'on'} ${o.the}. Lasts until you reset`;
-    q.textContent = S.jet[w] ? 'Owned' : `${fmt(JET_COST[w])} shares`; q.disabled = S.jet[w] || shut || S.stock < JET_COST[w];
-  }
   { const e = $('perm-solid'), [b,s] = e.querySelectorAll('b,span'), q = e.querySelector('button'); e.className = 'solid'; b.textContent = 'Solid gold';
     s.textContent = S.solid ? 'Yours forever, in every world' : 'Turns your tools, shop, dragons, crew and you to gold, in every world. Looks only, yours forever'; q.textContent = S.solid ? 'Owned' : `${fmt(SOLID_COST)} shares`; q.disabled = S.solid || S.stock < SOLID_COST; }
   $('permHead').hidden = !S.moon; $('permHead').innerHTML = `<b>${W().name} upgrades</b><span>These only help your ${W().name} shop</span>`;
@@ -75,9 +70,6 @@ function drawMarket(){
     b.textContent = u.name + (l ? ` ${l}` : ''); s.textContent = l ? `${u.text(l)}, next ${u.next(l+1)}` : u.text(1);
     q.textContent = `${fmt(c)} ${c === 1 ? 'share' : 'shares'}`; q.disabled = S.stock < c;
   }
-}
-function buyJet(w){
-  if (S.jet[w] || S.stock < JET_COST[w] || !isOpen(w)) return; S.stock -= JET_COST[w]; S.jet[w] = true; dressUp(me, S.shop); jetButton(); chord([392,523,659,784,1046]); drawMarket(); permFx('jet-' + w); save(true);
 }
 const lostJets = () => { const n = WORLD_IDS.filter(w => S.jet[w]).length; return n ? ` You lose your jet pack${n > 1 ? 's' : ''} and have to buy ${n > 1 ? 'them' : 'it'} again.` : ''; };
 function drawReset(){                                        // the same offer in the stock exchange and the pause menu
@@ -94,11 +86,10 @@ function askReset(e){
 }
 function openMarket(){ if (mode !== 'play') return; mode = 'menu'; letGo(); drawMarket(); drawReset(); $('market').hidden = false; }
 const el = id => document.getElementById(id);                    // $ comes later, in game.js
-el('perms').innerHTML = ['moon', 'space', 'jet-earth', 'jet-moon', 'jet-space', 'head', ...Object.keys(PERM), 'solid'].map(k => k === 'head' ? '<li id="permHead" hidden></li>' : `<li id="perm-${k}"><div><b></b><span></span></div><button></button></li>`).join('');
+el('perms').innerHTML = ['moon', 'space', 'head', ...Object.keys(PERM), 'solid'].map(k => k === 'head' ? '<li id="permHead" hidden></li>' : `<li id="perm-${k}"><div><b></b><span></span></div><button></button></li>`).join('');
 for (const k in PERM) el('perm-' + k).querySelector('button').addEventListener('click', () => buyPerm(k));
 for (const w of ['moon','space']) el('perm-' + w).querySelector('button').addEventListener('click', () => { if (!isOpen(w)) return buyWorld(w); closeMenu(); travel(S.world === w ? 'earth' : w); });
 el('perm-solid').querySelector('button').addEventListener('click', () => buySolid());
-for (const w in JET_COST) el('perm-jet-' + w).querySelector('button').addEventListener('click', () => buyJet(w));
 for (const id of ['travel','travel2']) el(id).addEventListener('click', e => travel(e.currentTarget.dataset.to));
 el('stockBtn').addEventListener('click', openMarket); for (const i of ['prestige','marketReset']) el(i).addEventListener('click', e => askReset(e));
 el('marketClose').addEventListener('click', () => closeMenu());

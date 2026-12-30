@@ -58,7 +58,7 @@ const JOBS = [null,
 // the prices of that world's permanent upgrades. The Moon's prices rise 150 times more than its pay.
 // Deep Space opens at 10 million Stock, which is a pay multiplier of about 200,000x (500 Stock is 11x), so its
 // prices rise that much more again, plus a fifth: at its unlock it plays like the Moon did, only a bit slower.
-const JET_COST = {earth:100, moon:200, space:1000000};          // Stock, for each world, lost at a reset
+const JET_COST = 2000000;                                       // coins, times the world's cost. On sale once that shop is Mega Corp, lost at a reset
 const JET = {lift:6.5, top:38, run:1.3};                        // climb speed, highest flight, how much faster you move in the air
 const MOON_COST = 500, SPACE_COST = 10000000;                   // Stock
 const WORLDS = {

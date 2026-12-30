@@ -24,6 +24,7 @@ function upgradeFx(q){                                            // called righ
   } else if (q.id === 'train'){
     hoop(q.x,.35,q.z,3,'#ffd23f',.6); popUp(q.show); if (fast){ burst(q.x,2,q.z,14,5,'#ffd23f'); return; }
     crew.slice(0,10).forEach((c,i) => { const p = c.g.position; hoop(p.x,.5,p.z,1.5,'#ffd23f',1,3,i*.05); for (let k = 0; k < 9; k++) glow(p.x+(Math.random()-.5),1+Math.random()*2,p.z+(Math.random()-.5),0,2.5+Math.random()*2.5,0,k%3 ? '#ffd23f' : '#ffffff',.6+Math.random()*.5,-1); });
+  } else if (q.id === 'jet'){ const p = me.g.position; swirl(p.x,p.z,'#46d8ff',40); hoop(p.x,.35,p.z,5,'#46d8ff'); burst(p.x,2,p.z,70,8,'#ff9a2e'); tone(180,.6,'sawtooth',.16,4);
   } else if (q.id === 'dragon'){ burst(q.x,3,q.z,120,11,'#ff7a1a'); hoop(q.x,.35,q.z,9,'#ff7a1a',1); }
 }
 function permFx(k){                                               // Stock upgrades are bought in a menu, so the card itself lights up
