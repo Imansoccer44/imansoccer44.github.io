@@ -62,7 +62,7 @@ function playUpgrade(){
 }
 function bang(){
   show.built = true; show.shake = CALM ? 0 : .35; buildShop(true); flashScreen(); gearUp();
-  { const z = SHOPS[S.shop]; banner('Shop upgraded', shopName(S.shop), `Bigger building, ${z.bays} benches, ${roomText(z)}. New gear: ${GEAR_NAME[S.shop].toLowerCase()}`); }
+  { const z = SHOPS[S.shop]; banner('Shop upgraded', shopName(S.shop), `Bigger building, ${z.bays} benches, ${roomText(z)}. New gear: ${(S.world === 'space' ? SPACE_GEAR_NAME : GEAR_NAME)[S.shop].toLowerCase()}`); }
   burst(0,3,-5,260,17,show.color); burst(0,4,-5,120,11,'#ffd23f');
   conf.forEach(q => { const a = Math.random()*6.283, r = Math.random()*9; q.p.set(Math.cos(a)*2,3,-5+Math.sin(a)*2); q.v.set(Math.cos(a)*r*1.9,13+Math.random()*17,Math.sin(a)*r*1.5+3); });
   tone(90,.8,'sine',.7,.3); tone(60,1,'triangle',.5,.4); chord([523,659,784,1046,1318,1568],.1); chord([262,330,392,523],.1);

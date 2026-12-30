@@ -43,23 +43,23 @@ const GEAR = {
   }
 };
 function jetPack(p, on, tier){                                  // sits behind whatever the shop tier already put on your back
-  const b = on(p.body), z = tier < 5 ? -.56 : tier < 7 ? -1.02 : -1.24, red = mat('#e0425e',{roughness:.3,metalness:.25}), st = mat('#cfd7df',STEEL); p.flames = [];
+  const b = on(p.body), space = S.world === 'space', z = tier < 5 ? -.56 : tier < 7 || space ? -1.02 : -1.24, red = mat(space ? '#6b4fe0' : '#e0425e',{roughness:.3,metalness:.25}), st = mat('#cfd7df',STEEL); p.flames = [];
   box(b,.5,.8,.24,DARK,0,1.5,z+.06,.05); box(b,.3,.3,.06,neon('#46d8ff',1.8),0,1.62,z-.1,.03); if (tier > 4) box(b,.3,.2,-z-.2,DARK,0,1.72,z/2,.04);
   for (const s of [-1,1]){
     cyl(b,.23,.23,.95,red,s*.42,1.52,z,16); cyl(b,.03,.23,.34,st,s*.42,2.16,z,16); cyl(b,.25,.25,.1,st,s*.42,1.3,z,16); cyl(b,.13,.24,.26,DARK,s*.42,.94,z,14); box(b,.34,.5,.07,'#ffd23f',s*.74,1.22,z,.02).rotation.z = s*.35;
-    const f = new THREE.Group(); f.position.set(s*.42,.8,z); f.visible = false; b.add(f); cyl(f,.18,.02,.95,neon('#ff7a1a',2.4),0,-.47,0,10).castShadow = false; cyl(f,.1,.01,.55,neon('#fff0b0',3),0,-.28,0,10).castShadow = false; p.flames.push(f);
+    const f = new THREE.Group(); f.position.set(s*.42,.8,z); f.visible = false; b.add(f); cyl(f,.18,.02,.95,neon(space ? '#2f9dff' : '#ff7a1a',2.4),0,-.47,0,10).castShadow = false; cyl(f,.1,.01,.55,neon(space ? '#c9f4ff' : '#fff0b0',3),0,-.28,0,10).castShadow = false; p.flames.push(f);
   }
 }
 function dressUp(p, tier){
-  (p.gear || []).forEach(g => g.parent && g.parent.remove(g)); p.gear = []; p.robot = null; p.gearTier = tier;
+  (p.gear || []).forEach(g => g.parent && g.parent.remove(g)); p.gear = []; p.robot = p.core = p.wings = null; p.gearTier = tier;
   const on = parent => { const g = new THREE.Group(); parent.add(g); p.gear.push(g); return g; };
-  for (let t = 2; t <= tier; t++) if (GEAR[t]) GEAR[t](p, on);
+  const set = S.world === 'space' ? SPACE_GEAR : GEAR; for (let t = 2; t <= tier; t++) if (set[t]) set[t](p, on);
   if (p === me){ p.flames = null; if (S.jet[S.world]) jetPack(p, on, tier); }
   skinAll(p.g);
 }
 const jetAt = new THREE.Vector3();
 function stepGear(p, dt, moving){                            // the robot arm looks about, the pack puffs when you run
-  if (!p.robot) return;
+  if (S.world === 'space') stepSpaceGear(p, dt, moving); if (!p.robot) return;
   p.robot.rotation.y = Math.sin(T*1.3)*.5; p.robot.rotation.x = .1 + Math.sin(T*1.9)*.12; p.robotElbow.rotation.x = 1.9 + Math.sin(T*2.3)*.25;
   if (moving && Math.random() < dt*40){ jetAt.set(Math.random() < .5 ? -.26 : .26, .75, -.9); p.g.localToWorld(jetAt); spark(jetAt.x,jetAt.y,jetAt.z,1,'#46d8ff',{v:.6,y:-2,g:2,life:.35}); }
 }

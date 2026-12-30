@@ -20,11 +20,12 @@ const parseShort = s => parseFloat(s.replace(/,/g,''))*({K:1e3,M:1e6,B:1e9,T:1e1
 const dealPct = l => { const p = 100 - 100*Math.pow(.9,l); return +p.toFixed(p < 80 ? 0 : p < 99 ? 1 : 3); };
 const goldText = l => { const n = Math.floor(l/20), r = l*5 - n*100, m = 5 + 4*n;   // 20 levels make 5x certain, then 9x starts
   return n ? `Every job pays ${m-4}x` + (r ? `, ${r}% chance of ${m}x` : '') : `${r}% chance a job pays 5x`; };
+const nightPct = l => Math.min(100, 20 + 10*l);                // pay while the game is closed: 20% at first, never above 100%
 const PERM = {
   brand: {name:'Famous brand',  cost:10, grow:3,   text:l => `All pay ${X(Math.pow(1.5,l))}`,                  next:l => X(Math.pow(1.5,l))},
   market:{name:'Hot stock',     cost:12, grow:3,   text:l => `${X(1+.5*l)} Stock from your coins`,                   next:l => X(1+.5*l)},
   hands: {name:'Fast hands',    cost:15, grow:3.5, text:l => `All jobs ${X(Math.pow(1.15,l))} speed`,  next:l => X(Math.pow(1.15,l))},
-  night: {name:'Night shift',   cost:15, grow:3,   text:l => `Away pay ${50+10*l}% for up to ${2+2*l} hours`, next:l => `${50+10*l}%, ${2+2*l} hours`},
+  night: {name:'Night shift',   cost:15, grow:3,   text:l => `Away pay ${nightPct(l)}% for up to ${2+2*l} hours`, next:l => nightPct(l-1) === 100 ? `${2+2*l} hours` : `${nightPct(l)}%, ${2+2*l} hours`},
   gold:  {name:'Golden jobs',   cost:20, grow:3.5, text:l => goldText(l), next:l => goldText(l)},
   deal:  {name:'Bulk deals',    cost:40, grow:5,   text:l => `All coin prices ${dealPct(l)}% lower`, next:l => `${dealPct(l)}%`}
 };

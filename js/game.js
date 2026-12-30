@@ -307,7 +307,7 @@ function stepPlayer(dt){
   if (jetOn){ vy = Math.min(JET.lift, vy + 62*dt); if (p.y > JET.top) vy = Math.min(vy, (JET.top + 1 - p.y)*3); }
   if (me.flames){
     for (const f of me.flames){ f.visible = jetOn; f.scale.y = .8 + Math.random()*.6; }
-    if (jetOn && Math.random() < dt*60){ jetAt.set(Math.random() < .5 ? -.42 : .42, .3, me.flames[0].position.z); me.g.localToWorld(jetAt); spark(jetAt.x,jetAt.y,jetAt.z,2,Math.random() < .6 ? '#ff9a2e' : '#dfe7ee',{v:.9,y:-6,g:2,life:.45}); }
+    if (jetOn && Math.random() < dt*60){ jetAt.set(Math.random() < .5 ? -.42 : .42, .3, me.flames[0].position.z); me.g.localToWorld(jetAt); spark(jetAt.x,jetAt.y,jetAt.z,2,Math.random() < .6 ? (S.world === 'space' ? '#5bb8ff' : '#ff9a2e') : '#dfe7ee',{v:.9,y:-6,g:2,life:.45}); }
     jetSnd -= dt; if (jetOn && jetSnd < 0 && snd.ctx && snd.on){ jetSnd = .11; puff(520 + Math.random()*120,.24,.4,snd.out,0,'lowpass'); }
   }
   p.x = Math.min(45, Math.max(-45, p.x + vx*dt)); p.z = Math.min(37, Math.max(-37, p.z + vz*dt)); p.y += vy*dt;
@@ -496,7 +496,7 @@ async function openCloud(){
   cloud = doc;
 }
 function away(){                                             // the crew keeps earning while the game is closed
-  const s = S.ts ? (Date.now() - S.ts)/1000 : 0, paid = w => Math.min(7200*(1 + perm('night',w)), s)*(.5 + .1*perm('night',w));   // each shop has its own Night shift
+  const s = S.ts ? (Date.now() - S.ts)/1000 : 0, paid = w => Math.min(7200*(1 + perm('night',w)), s)*nightPct(perm('night',w))/100;   // each shop has its own Night shift
   const made = [S.world, ...otherWorlds()].map(w => [w, shopAt(w), Math.floor(passive(shopAt(w), w)*paid(w))]).filter(m => m[2] > 0);
   if (s > 60 && made.length){ for (const [,o,c] of made) o.coins += c; popup('While you were away\n' + (S.moon ? made.map(([w,,c]) => `${WORLDS[w].name} made ${fmt(c)} coins`).join('\n') : `your crew made ${fmt(made[0][2])} coins`)); } S.ts = Date.now();
 }

@@ -1,6 +1,6 @@
 // Deep Space: the third shop, on a floating space station. This file holds the station, its jobs and
 // its shop buildings. Prices are in WORLDS (data.js), switching between worlds is in moon.js.
-const spaceYard = new THREE.Group(), spaceSolids = [], spaceMoves = []; spaceYard.visible = false; spaceYard.far = []; scene.add(spaceYard);
+const spaceYard = new THREE.Group(), spaceSolids = [], spaceMoves = []; spaceYard.visible = false; spaceYard.far = []; spaceYard.drones = []; scene.add(spaceYard);
 const CYAN = '#38e8ff', PINK = '#ff4fd8', LIME = '#7dffb0', HULL = '#cfd9ea', HULL2 = '#273150';
 const DEEP = {'#38e8ff':'#00a2e6', '#ff4fd8':'#ff1fae', '#7dffb0':'#1fe070'}, lit = (c, k = 1.8) => mat('#0c1430',{emissive:DEEP[c] || c, emissiveIntensity:k*.85});   // deep colours, so bright parts do not wash out to white
 const plates = (base, tones, line, n = 4) => drawTex(512,512,(c,w,h) => {   // metal floor plates with glowing seams
@@ -45,9 +45,9 @@ function spaceFloor(on){ slabMesh.material = on ? spaceSlab : slabMat; edgeMesh.
   for (const [x,z] of [[37.5,3],[37.5,10],[-41,-9]]){ cyl(g,1,1.3,.8,HULL2,x,.4,z,12); cyl(g,.35,.35,3.4,lit(PINK,2.4),x,2.4,z,12); cyl(g,1,.8,.6,HULL2,x,4.3,z,12); const rs = [0,1,2].map(() => { const q = new THREE.Mesh(new THREE.TorusGeometry(.8,.09,8,22), mat(HULL,{metalness:.5,roughness:.25})); q.rotation.x = 1.571; q.position.set(x,2,z); g.add(q); return q; }); spaceMoves.push(t => rs.forEach((q,i) => q.position.y = 2.4 + Math.sin(t*1.8+i*2.1)*1.2)); solid(x,z,2.2,2.2,4.6); }
   for (const [x,z,s,c] of [[29,-1,1.7,CYAN],[-28.6,9,1.5,LIME],[40.5,24,2.2,PINK],[-44,-14,2,CYAN],[24,33.5,1.8,LIME],[38,24.4,1.6,CYAN]]){ box(g,s,s,s,'#5a688f',x,s/2,z,.12); box(g,s+.04,.12,s+.04,lit(c),x,s*.5,z,0,false); box(g,.12,s+.04,s+.04,'#39456b',x,s/2,z,0,false); solid(x,z,s,s,s); }
   { const o = new THREE.Group(); o.position.set(-24,0,14); g.add(o); cyl(o,.6,.9,.6,HULL2,0,.3,0,10); cyl(o,.14,.14,3,HULL,0,1.8,0,8); const d = new THREE.Group(); d.position.y = 3.6; o.add(d); const q = cyl(d,1.3,.2,.5,HULL,0,.3,0,20); q.rotation.x = .6; cyl(d,.05,.05,1.2,lit(PINK),0,.9,.3,6).rotation.x = .6; spaceMoves.push(t => d.rotation.y = t*.5); solid(-24,14,1.6,1.6,3); }
-  // drones carrying crates
-  const drones = [0,1,2].map(i => { const o = new THREE.Group(); g.add(o); box(o,1,.35,1,HULL,0,0,0,.1); for (const [x,z] of [[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]]){ cyl(o,.42,.42,.08,lit(CYAN,1.6),x,.15,z,12); } box(o,.8,.7,.8,['#ffc21a','#e8622a','#46c07a'][i],0,-.65,0,.08); g.far.push(o); return o; });
-  spaceMoves.push(t => drones.forEach((o,i) => { const a = t*(.13+.03*i)+i*2.1; o.position.set(Math.cos(a)*(23-i*2), 16+i*3+Math.sin(t+i)*.6, Math.sin(a)*(20-i*2)); o.rotation.y = -a; }));
+  // drones carrying crates; you can land on them and ride along (land.js)
+  const drones = [0,1,2].map(i => { const o = new THREE.Group(); o.scale.setScalar(1.6); g.add(o); box(o,1,.35,1,HULL,0,0,0,.1); for (const [x,z] of [[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]]){ cyl(o,.42,.42,.08,lit(CYAN,1.6),x,.15,z,12); } box(o,.8,.7,.8,['#ffc21a','#e8622a','#46c07a'][i],0,-.65,0,.08); g.drones.push(o); return o; });
+  spaceMoves.push(t => drones.forEach((o,i) => { const a = t*(.08+.015*i)+i*2.1; o.position.set(Math.cos(a)*(23-i*2), 18+i*3+Math.sin(t+i)*.6, Math.sin(a)*(20-i*3)); o.rotation.y = -a; }));
   // the great ring around the station, with its spokes and solar wings
   const far = (m) => { g.add(m); g.far.push(m); return m; };
   { const o = far(new THREE.Group()); o.position.y = -8;
@@ -115,3 +115,45 @@ Object.assign(builders, {
   },
   spacedragon:(g,z) => builders.dragon(g, z, {st:'#e8edff', dk:'#4a5fd0', gold:PINK, spike:CYAN, hot:lit(PINK,2.4), fire:[PINK,CYAN]})
 });
+
+// ---- what your character earns here, instead of the Earth and Moon gear (gear.js). Everything stacks. Front is +z.
+const SPACE_GEAR_NAME = ['', '', 'Gravity boots', 'Star suit', 'Holo visor', 'Plasma pack', 'Nano armor', 'Energy wings and halo'];
+const energy = c => new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:.62, side:THREE.DoubleSide, depthWrite:false, toneMapped:false}), ENERGY = [energy('#38e8ff'), energy('#ff4fd8')];
+const SUIT = mat('#eef3ff',{roughness:.32,metalness:.15}), NANO = mat('#3b3f86',{metalness:.55,roughness:.24,envMapIntensity:1.4}), JOINT = mat('#2a3354',{roughness:.6});
+const SPACE_GEAR = {
+  2(p, on){                                                       // boots with glowing soles, belt with power cells
+    for (const l of [p.legL,p.legR]){ const g = on(l); box(g,.58,.36,.72,SUIT,0,-.76,.05,.08); box(g,.62,.09,.78,lit(CYAN,1.7),0,-.92,.05,.03); box(g,.6,.08,.52,lit(PINK,1.4),0,-.58,.03,.02); }
+    const b = on(p.body); box(b,1.1,.18,.66,JOINT,0,1,0,.04); box(b,.28,.2,.06,lit(CYAN,1.6),0,1,.41,.02); box(b,.5,.18,.1,JOINT,0,1,.36,.03); for (const s of [-1,1]){ box(b,.2,.3,.24,SUIT,s*.58,.96,0,.05); box(b,.05,.18,.12,lit(PINK,1.6),s*.69,.96,0,.01); }
+  },
+  3(p, on){                                                       // the white suit covers the work clothes
+    const b = on(p.body); box(b,1.08,.86,.74,SUIT,0,1.55,.01,.1); box(b,.8,.62,.12,SUIT,0,.84,.34,.05); box(b,.3,.06,.04,lit(CYAN,1.5),0,.66,.41,.01); box(b,.07,.8,.03,lit(CYAN,1.6),-.26,1.55,.39); box(b,.07,.8,.03,lit(CYAN,1.6),.26,1.55,.39); box(b,.34,.24,.05,JOINT,0,1.46,.39,.02); for (let i = 0; i < 3; i++) box(b,.06,.06,.03,lit([PINK,'#ffc21a',LIME][i],1.6),-.1+i*.1,1.46,.42,0,false);
+    const c = cyl(b,.42,.46,.16,SUIT,0,2.02,0,18); c.castShadow = false; cyl(b,.47,.47,.05,lit(CYAN,1.6),0,1.96,0,18);
+    for (const [a,s] of [[p.armL,-1],[p.armR,1]]){ const g = on(a); box(g,.46,.5,.52,SUIT,s*.02,-.2,0,.08); box(g,.44,.34,.5,SUIT,0,-.66,0,.07); box(g,.48,.07,.54,lit(CYAN,1.5),0,-.46,0,.02); box(g,.46,.22,.5,JOINT,0,-.9,0,.06); }
+    for (const l of [p.legL,p.legR]){ const g = on(l); box(g,.5,.5,.54,SUIT,0,-.26,0,.07); box(g,.36,.18,.08,JOINT,0,-.4,.27,.03); }
+  },
+  4(p, on){                                                       // headset, visor and a hologram on the wrist
+    const h = on(p.head); box(h,.76,.2,.72,SUIT,0,.34,0,.07); box(h,.7,.17,.06,lit(CYAN,1.7),0,.06,.36,.03); for (const s of [-1,1]){ const q = cyl(h,.16,.16,.12,JOINT,s*.38,.04,0,14); q.rotation.z = 1.571; const r = cyl(h,.09,.09,.14,lit(PINK,1.8),s*.39,.04,0,12); r.rotation.z = 1.571; } box(h,.04,.36,.04,SUIT,.42,.3,-.04,.01); box(h,.08,.08,.08,lit(PINK,2.4),.42,.5,-.04,.02);
+    const a = on(p.armL); box(a,.14,.26,.36,JOINT,-.24,-.62,0,.03); const m = new THREE.Mesh(boxGeo(.02,.4,.52,0), ENERGY[0]); m.position.set(-.5,-.56,0); m.rotation.z = -.35; a.add(m); for (let i = 0; i < 3; i++) box(a,.03,.04,.3-i*.08,lit(CYAN,2),-.51-i*.03,-.44-i*.1,0,0,false).rotation.z = -.35;
+  },
+  5(p, on){                                                       // glowing plasma tubes on the back
+    const b = on(p.body); box(b,.84,.8,.26,JOINT,0,1.5,-.46,.07); for (const s of [-1,1]){ cyl(b,.13,.13,.72,lit(s < 0 ? PINK : CYAN,1.9),s*.26,1.5,-.68,14); for (const y of [1.1,1.5,1.9]) cyl(b,.18,.18,.09,SUIT,s*.26,y,-.68,14); }
+    const c = cyl(b,.13,.13,.14,lit(LIME,1.8),0,1.62,-.62,6); c.rotation.x = 1.571;
+    for (const [a,s] of [[p.armL,-1],[p.armR,1]]){ const g = on(a), t = new THREE.Mesh(new THREE.TorusGeometry(.33,.05,8,20), lit(PINK,1.7)); t.rotation.x = 1.571; t.position.y = -.28; g.add(t); }
+  },
+  6(p, on){                                                       // dark blue armor with a star core
+    for (const [a,s] of [[p.armL,-1],[p.armR,1]]){ const g = on(a); box(g,.62,.3,.7,NANO,s*.12,.06,0,.12); box(g,.12,.5,.5,NANO,s*.4,.26,0,.05).rotation.z = -s*.35; box(g,.13,.06,.52,lit(CYAN,1.8),s*.48,.5,0,.02).rotation.z = -s*.35; box(g,.54,.36,.6,NANO,0,-.66,0,.1); box(g,.56,.06,.62,lit(PINK,1.6),0,-.8,0,.02); }
+    for (const l of [p.legL,p.legR]){ const g = on(l); box(g,.54,.42,.2,NANO,0,-.4,.24,.08); box(g,.08,.3,.04,lit(CYAN,1.7),0,-.4,.35,.01); }
+    const b = on(p.body); box(b,.98,.5,.16,NANO,0,1.7,.38,.1); box(b,.7,.3,.14,NANO,0,1.3,.38,.06); const s = p.core = new THREE.Mesh(new THREE.OctahedronGeometry(.17), lit(LIME,2.2)); s.position.set(0,1.7,.5); b.add(s); const t = new THREE.Mesh(new THREE.TorusGeometry(.22,.04,8,22), SUIT); t.position.set(0,1.7,.47); b.add(t);
+  },
+  7(p, on){                                                       // wings of light, a halo and two small stars that circle you
+    const b = on(p.body); p.wings = [-1,1].map(s => { const w = new THREE.Group(); w.position.set(s*.3,1.75,-.62); w.scale.setScalar(1.25); b.add(w); [[1.5,.34,.55],[1.25,.3,.18],[.95,.26,-.18]].forEach(([l,h,r],i) => { const f = new THREE.Group(); f.rotation.z = s*r; w.add(f); const sh = new THREE.Shape([new THREE.Vector2(0,-h*.4), new THREE.Vector2(l*.7,-h*.5), new THREE.Vector2(l,h*.25), new THREE.Vector2(l*.55,h*.5), new THREE.Vector2(0,h*.4)]), q = new THREE.Mesh(new THREE.ShapeGeometry(sh), ENERGY[i%2]); q.scale.x = s; q.position.z = -i*.04; f.add(q); box(f,l*.72,.05,.06,lit(i%2 ? PINK : CYAN,2.2),s*l*.36,h*.42,-i*.04,0,false); }); return w; });
+    const h = on(p.head); box(h,.82,.22,.78,NANO,0,.38,0,.08); box(h,.84,.06,.8,lit(PINK,1.6),0,.28,0,.02); p.halo = new THREE.Group(); p.halo.position.y = .98; h.add(p.halo); const t = new THREE.Mesh(new THREE.TorusGeometry(.5,.055,8,30), lit('#ffc21a',2.2)); t.rotation.x = 1.571; p.halo.add(t); for (let i = 0; i < 4; i++) box(p.halo,.12,.16,.12,lit(CYAN,2.2),Math.cos(i*1.571)*.5,0,Math.sin(i*1.571)*.5,.03,false);
+    const m = on(p.mask); box(m,.9,.88,.24,NANO,0,-.2,.38,.12); box(m,.64,.16,.06,lit(CYAN,2),0,-.08,.52,.02); box(m,.16,.4,.06,lit(CYAN,2),0,-.24,.52,.02);
+    const o = p.stars = on(p.body); o.position.y = 1.5; for (const s of [-1,1]){ const q = new THREE.Mesh(new THREE.OctahedronGeometry(.16), lit(s < 0 ? LIME : '#ffc21a',2.2)); q.position.set(s*1.35,s*.25,0); o.add(q); }
+  }
+};
+function stepSpaceGear(p, dt, moving){
+  if (p.core) p.core.rotation.y += dt*2; if (!p.wings) return;
+  p.halo.rotation.y += dt*1.2; p.halo.position.y = .98 + Math.sin(T*2)*.04; p.stars.rotation.y += dt*1.5; const flap = moving ? Math.sin(T*9)*.22 : Math.sin(T*1.8)*.08;
+  p.wings.forEach((w,i) => { const s = i ? 1 : -1; w.rotation.y = s*(.45 + flap); }); if (moving && Math.random() < dt*30){ jetAt.set((Math.random()-.5)*2.4,1.9,-1); p.g.localToWorld(jetAt); spark(jetAt.x,jetAt.y,jetAt.z,1,Math.random() < .5 ? CYAN : PINK,{v:.4,y:-.6,g:.6,life:.6}); }
+}
