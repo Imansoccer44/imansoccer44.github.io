@@ -95,3 +95,4 @@ body.fly #hud,body.welding #travel{visibility:hidden}
 
 .screen textarea{display:block;width:min(300px,100%);margin:0 auto 12px;padding:10px 12px;border:2px solid #4a5f82;border-radius:12px;background:#0d1522;color:#dfe9f7;font:600 16px/1.35 ui-monospace,Menlo,monospace;resize:none;touch-action:auto;-webkit-user-select:text;user-select:text;word-break:break-all}
 #codes{background:#0d1522ea;align-content:safe center}
+#prestige small,#marketReset small{display:block;margin-top:5px;font:900 16px/1.2 Nunito,system-ui,sans-serif}

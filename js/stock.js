@@ -77,7 +77,7 @@ function buyJet(w){
 const lostJets = () => { const n = S.jet.earth + S.jet.moon; return n ? ` You lose your jet pack${n > 1 ? 's' : ''} and have to buy ${n > 1 ? 'them' : 'it'} again.` : ''; };
 function drawReset(){                                        // the same offer in the stock exchange and the pause menu
   const mega = megaAny(), ok = canReset(); resetSure = false;
-  for (const b of [$('prestige'), $('marketReset')]){ b.disabled = !ok; b.textContent = ok ? S.pending >= 1 ? `Reset for +${fmt(S.pending)} Stock` : `Reset for ${X(nextMult())} pay` : mega ? 'Earn a share to reset' : 'Reset opens at Mega Corp'; }
+  for (const b of [$('prestige'), $('marketReset')]){ b.disabled = !ok; b.textContent = ok ? `Reset for +${fmt(S.pending)} Stock` : mega ? 'Earn a share to reset' : 'Reset opens at Mega Corp'; if (ok){ const t = document.createElement('small'); t.textContent = `Pay multiplier ${X(S.mult)} to ${X(nextMult())}`; b.append(t); } }
   $('prestige').hidden = !mega;
   $('resetInfo').textContent = `${megaAny() ? `A reset pays you ${fmt(S.pending)} Stock and changes your pay multiplier from ${X(S.mult)} to ${X(Math.max(S.mult, nextMult()))}. It` : `Pay multiplier now: ${X(S.mult)}. A reset`} takes ${S.moon ? 'both shops, with their' : 'your shop,'} tools, crew and coins back to Rusty. You keep your Stock${S.moon ? ', the Moon' : ''}${S.moon ? ',' : ''} and your permanent upgrades.${lostJets()} Each share adds ${MULT_PER_SHARE*100}% pay for good, even after you spend it.`;
 }
