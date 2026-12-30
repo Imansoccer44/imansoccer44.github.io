@@ -63,14 +63,15 @@ const JET = {lift:6.5, top:38, run:1.3};                        // climb speed, 
 const MOON_COST = 500, SPACE_COST = 10000000;                   // Stock
 const WORLDS = {
   earth:{name:'Earth', the:'Earth', pay:1, cost:1, stock:1, gravity:24, sun:1, hemi:1, perm:'perm', dragon:'dragon', dragonId:'dragon'},
-  moon:{name:'Moon', the:'the Moon', on:'on ', pay:20, cost:3000, stock:1, gravity:12, sun:1.15, hemi:.62, from:11, unlock:MOON_COST, perm:'permMoon', dragon:'dragonMoon', dragonId:'moondragon'},
-  space:{name:'Deep Space', the:'Deep Space', pay:400, cost:1.31e9, stock:20000, gravity:8, sun:1.1, hemi:1, from:200000, unlock:SPACE_COST, perm:'permSpace', dragon:'dragonSpace', dragonId:'spacedragon'}
+  moon:{name:'Moon', the:'the Moon', on:'on ', pay:20, cost:3000, stock:1, gravity:12, sun:1.15, hemi:.62, from:11, most:182, unlock:MOON_COST, perm:'permMoon', dragon:'dragonMoon', dragonId:'moondragon'},
+  space:{name:'Deep Space', the:'Deep Space', pay:4e8, cost:1.31e15, stock:20000, gravity:8, sun:1.1, hemi:1, from:200000, most:1e12, brandSlow:true, slow:[0, 0, .85, .75, .65, .55, .45, .35], unlock:SPACE_COST, perm:'permSpace', dragon:'dragonSpace', dragonId:'spacedragon'}
 };
 const WORLD_IDS = Object.keys(WORLDS);
 // Early tiers away from Earth cost more the bigger your pay multiplier is, so they are never over in a minute.
 // from = the multiplier you have when the world unlocks. The effect fades with each tier and is gone at Mega Corp.
-const SLOW = [0, 0, .7, .6, .5, .35, .2, .1], SLOW_MOST = 182;   // by the tier you are buying
-const slowdown = (tier, mult, w) => WORLDS[w].from ? Math.pow(Math.min(SLOW_MOST, Math.max(1, mult/WORLDS[w].from)), SLOW[tier] || 0) : 1;
+// Deep Space counts Famous brand too (brandSlow) and keeps more of the effect: it stays the slowest world to build up.
+const SLOW = [0, 0, .7, .6, .5, .35, .2, .1];                   // by the tier you are buying
+const slowdown = (tier, mult, w, brand = 1) => { const o = WORLDS[w]; return o.from ? Math.pow(Math.min(o.most, Math.max(1, mult*(o.brandSlow ? brand : 1)/o.from)), (o.slow || SLOW)[tier] || 0) : 1; };
 const MOON_JOBS = [null,
   [['Lander leg',.95],['Moon lamp',.85]],
   [['Oxygen tank',1],['Tool sled',1.15]],
@@ -103,6 +104,6 @@ function fmt(n){
   if (n < 10000) return n.toLocaleString('en-US');
   if (n < 999500) return +(n/1e3).toFixed(n < 1e5 ? 1 : 0) + 'K';
   if (n < 1e9) return +(n/1e6).toFixed(2) + 'M';
-  for (const [v,s] of [[1e9,'B'],[1e12,'T'],[1e15,'Qa'],[1e18,'Qi'],[1e21,'Sx'],[1e24,'Sp'],[1e27,'Oc'],[1e30,'No']]) if (n < v*1000) return +(n/v).toFixed(2) + s;
+  for (const [v,s] of [[1e9,'B'],[1e12,'T'],[1e15,'Qa'],[1e18,'Qi'],[1e21,'Sx'],[1e24,'Sp'],[1e27,'Oc'],[1e30,'No'],[1e33,'Dc'],[1e36,'Ud'],[1e39,'Dd']]) if (n < v*1000) return +(n/v).toFixed(2) + s;
   return n.toExponential(2).replace('e+','e');
 }

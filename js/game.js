@@ -1,8 +1,8 @@
 // State, benches, workers, pads, player, camera, doing a job by hand, saving.
 const $ = id => document.getElementById(id);
-const START = () => ({v:3, coins:0, shop:1, tools:{cutter:1,clamps:1,welder:1,grinder:1}, workers:0, train:0, dragon:false, dragonMoon:false, dragonSpace:false, stars:0, jobs:0, t:0, ts:0, stock:0, pending:0, earned:0, peak:0, perm:{}, permMoon:{}, permSpace:{}, ipo:false, solid:false, mult:1, rate:MULT_PER_SHARE, resets:0, moon:false, space:false, jet:{earth:false, moon:false, space:false}, world:'earth', parked:{}, other:null});
+const START = () => ({v:3, coins:0, shop:1, tools:{cutter:1,clamps:1,welder:1,grinder:1}, workers:0, train:0, dragon:false, dragonMoon:false, dragonSpace:false, stars:0, jobs:0, t:0, ts:0, stock:0, pending:0, earned:0, peak:0, perm:{}, permMoon:{}, permSpace:{}, ipo:false, solid:false, mult:1, rate:MULT_PER_SHARE, resets:0, moon:false, space:false, jet:{earth:false, moon:false, space:false}, world:'earth', parked:{}, spv:0, other:null});
 let S = START();
-let mode = 'title', T = 0, boost = 0, trophyWait = 0;
+let mode = 'title', T = 0, boost = 0, trophyWait = 0, flewSaid = -9;
 
 const starMult = () => permPay() * (boost > 0 ? 2 : 1) * evIs('pay');
 const workerPay = (o = S) => 1 + TRAIN_GAIN*o.train;
@@ -165,7 +165,7 @@ function pad(id, x, z, info, buy, stand = true){
   pads.push(p); return p;
 }
 const X = n => (n < 1000 ? +n.toFixed(2) : fmt(n)) + 'x';
-const price = (c, tier = 0) => Math.max(1, Math.round(c*W().cost*slowdown(tier, S.mult, S.world)*Math.pow(.9, perm('deal'))*evIs('price')));   // what a list price comes to right now
+const price = (c, tier = 0) => Math.max(1, Math.round(c*W().cost*slowdown(tier, S.mult, S.world, Math.pow(1.5, perm('brand')))*Math.pow(.9, perm('deal'))*evIs('price')));   // what a list price comes to right now
 const toolCost = (k, tier) => Math.round(TOOL_COST[tier]*TOOLS[k].cost);
 const toolsLeft = () => TOOL_IDS.filter(k => S.tools[k] <= S.shop);   // tools the next shop tier still waits for
 const bundleCost = () => toolsLeft().reduce((a,k) => { for (let t = S.tools[k]+1; t <= S.shop+1; t++) a += price(toolCost(k,t), t); return a; }, price(SHOPS[S.shop+1].cost, S.shop+1));
@@ -335,7 +335,8 @@ function stepPlayer(dt){
   $('weldBtn').hidden = !bayNear;
   // golden mask on top of the scrap stack
   trophyWait -= dt; trophy.visible = trophyWait <= 0; trophy.rotation.y += dt*1.6;
-  if (trophy.visible && p.distanceTo(trophy.position) < 2){ trophyWait = 120; boost = CLIMB_SECS; popup(`Golden mask\nDouble pay for ${CLIMB_SECS} seconds`); chord([523,659,784,1046,1318]); spark(p.x,p.y+1.5,p.z,60,'#ffd23f',{v:6}); }
+  if (trophy.visible && p.distanceTo(trophy.position) < 2 && flew){ if (T - flewSaid > 6){ flewSaid = T; popup('No jet packs on this climb\nGo back down and jump your way up'); } }
+  else if (trophy.visible && p.distanceTo(trophy.position) < 2){ trophyWait = 120; boost = CLIMB_SECS; popup(`Golden mask\nDouble pay for ${CLIMB_SECS} seconds`); chord([523,659,784,1046,1318]); spark(p.x,p.y+1.5,p.z,60,'#ffd23f',{v:6}); }
 }
 
 // ---- doing a job by hand
@@ -447,7 +448,7 @@ function stepHud(dt){
   const o = goal(); arrow.visible = mode === 'play' && !!o.at; if (o.at){ arrow.position.set(o.at[0], o.y + Math.sin(T*4)*.25, o.at[1]); arrow.rotation.y = T*2; }
   hudWait -= dt; if (hudWait > 0) return; hudWait = .25; refreshPads(); showZones(); showRocket(); drawTravel(); $('other').hidden = !S.moon; $('other').textContent = otherWorlds().map(w => `${WORLDS[w].name} earns ${perSec(passive(S.parked[w], w))} a second`).join('\n');
   $('rate').textContent = S.workers ? `Crew earns ${perSec(crewNow())} a second` : 'No crew yet'; $('goalText').textContent = o.text; $('goal').hidden = !o.text; $('goalBar').style.width = o.p*100 + '%';
-  $('stockBtn').hidden = !hasStock(); $('stockNum').textContent = `${fmt(S.stock)} Stock`; $('stockNext').hidden = !megaAny(); $('stockNext').replaceChildren(`+${fmt(S.pending)} when you reset`, ...(S.shop === MAX_TIER ? [document.createElement('br'), `Next at ${fmtUp(nextHere())} coins`] : [])); $('stockBar').style.width = (S.shop === MAX_TIER ? Math.min(1, held()/nextShareAt())*100 : 0) + '%';
+  $('stockBtn').hidden = !hasStock(); $('stockNum').textContent = `${fmt(S.stock)} Stock`; $('stockNext').hidden = !megaAny(); $('stockNext').textContent = `+${fmt(S.pending)} when you reset`; $('stockBar').style.width = (S.shop === MAX_TIER ? Math.min(1, held()/nextShareAt())*100 : 0) + '%';
   $('goal').style.top = innerWidth < 760 && innerHeight > 480 ? $('money').offsetTop + $('money').offsetHeight + 8 + 'px' : '';
   drawEvent();
   $('boost').hidden = boost <= 0; $('boost').textContent = `Double pay: ${Math.ceil(boost)}s`;
@@ -479,7 +480,8 @@ function take(d){ S = {...START(), ...JSON.parse(JSON.stringify(d))}; S.stock = 
   S.workers = Math.min(S.workers, SHOPS[S.shop].workers);
   if (!WORLDS[S.world] || !isOpen(S.world)) S.world = 'earth';
   const kept = S.parked || {}; if (S.other) kept[S.world === 'moon' ? 'earth' : 'moon'] = S.other; S.other = null;   // before Deep Space the one parked shop was called other
-  S.parked = {}; for (const w of otherWorlds()) S.parked[w] = {...freshShop(), ...(kept[w] || {})}; }
+  S.parked = {}; for (const w of otherWorlds()) S.parked[w] = {...freshShop(), ...(kept[w] || {})};
+  if (!S.spv && S.space){ shopAt('space').coins *= 1e6; S.peak = Math.max(S.peak, held()); S.spv = 2; } }   // pay and prices there went up a million times on 2026-12-30
 function save(now){
   S.ts = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   cloudDirty = true; if (cloud && !cloudBusy && (now ? T - lastCloud > 3 : T - lastCloud > 20)) push();
@@ -506,7 +508,7 @@ let last = 0, saveWait = 2, slow = 16;
 function step(dt){
   T += dt; if (mode !== 'menu'){
     if (mode !== 'title') { S.t += dt; boost = Math.max(0, boost - dt); for (const w in S.parked) S.parked[w].coins += passive(S.parked[w], w)*dt; stepStock(); stepEvents(dt); }
-    stepTrip(dt); stepCrew(dt); stepPlayer(dt); if (mode === 'job') stepJob(dt); stepBays(dt); if (mode === 'play') stepPads(dt);
+    stepTrip(dt); stepCrew(dt); stepClimb(); stepPlayer(dt); if (mode === 'job') stepJob(dt); stepBays(dt); if (mode === 'play') stepPads(dt);
     for (const k in built){ const b = built[k]; if (b.grow < 1){ b.grow = Math.min(1, b.grow + dt*1.1); if (b.grow === 1) land.dirty = true; const g = b.grow; if (/lights/.test(k)){ b.g.position.y = 16*(1-g)*(1-g); continue; } b.g.scale.y = g < 1 ? g*(1 + Math.sin(g*Math.PI)*.35) : 1; } if (b.step) b.step(dt,T); }
     if (S.world === 'space') stepSpace(dt); stepSparks(dt); stepEffects(dt); stepShow(dt); stepCamera(dt);
   }
@@ -521,9 +523,9 @@ function frame(now){ requestAnimationFrame(frame); const dt = last ? Math.min(.0
 async function start(data){
   try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (good(d)) take(d); } catch (e) {}
   if (good(data)) take(data);
-  climbSign.set(g => { outlined(g,'Scrap climb',256,66,64,'#ffd23f'); outlined(g,'Double pay at the top',256,130,44,'#ffffff'); });
+  paintClimbSign();
   resize(); resetAll(); shown = S.coins; renderer.compile(scene, camera); requestAnimationFrame(frame);   // compile now, so no effect stutters the first time
-  if (document.fonts) Promise.all([document.fonts.load('40px "Lilita One"')]).then(() => { pads.forEach(p => p.key = ''); refreshPads(); ZONES.forEach(z => z.draw()); climbSign.set(g => { outlined(g,'Scrap climb',256,66,64,'#ffd23f'); outlined(g,'Double pay at the top',256,130,44,'#ffffff'); }); bays.forEach((b,i) => b.open || lockSign(b,i)); }).catch(() => {});
+  if (document.fonts) Promise.all([document.fonts.load('40px "Lilita One"')]).then(() => { pads.forEach(p => p.key = ''); refreshPads(); ZONES.forEach(z => z.draw()); paintClimbSign(); bays.forEach((b,i) => b.open || lockSign(b,i)); }).catch(() => {});
   await Promise.race([openCloud().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
   ready = true; $('play').textContent = S.jobs ? 'Continue' : 'Play';
 }

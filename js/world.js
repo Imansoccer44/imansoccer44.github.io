@@ -161,11 +161,12 @@ const yardSolids = solids.slice();
 
 // ---- scrap stack climb: jump to the golden mask for double pay
 const CLIMB = [[-32,2,0.9],[-34.6,3.6,1.9],[-37.4,2.4,2.9],[-38.6,-.6,3.9],[-37,-3.4,4.9],[-33.8,-4,5.9],[-31.4,-1.8,6.9],[-34.8,-.4,7.9]];
+const climbEarth = new THREE.Group(); base.add(climbEarth);
 CLIMB.forEach(([x,z,h],i) => {
   const c = ['#e2a02c','#2f7fb0','#c9482f','#3f9a78'][i%4], last = i === CLIMB.length-1;
-  box(base, 2.1, .5, 2.1, last ? '#ffd23f' : c, x, h-.25, z, .08);
-  if (h > 1) cyl(base,.13,.13,h-.5,'#4b5a6b',x,(h-.5)/2,z,8); else box(base,1.7,h-.5,1.7,'#4b5a6b',x,(h-.5)/2,z);
-  solid(x,z,2.1,2.1,.5,{y:h-.5});
+  box(climbEarth, 2.1, .5, 2.1, last ? '#ffd23f' : c, x, h-.25, z, .08);
+  if (h > 1) cyl(climbEarth,.13,.13,h-.5,'#4b5a6b',x,(h-.5)/2,z,8); else box(climbEarth,1.7,h-.5,1.7,'#4b5a6b',x,(h-.5)/2,z);
+  solid(x,z,2.1,2.1,.5,{y:h-.5, climb:true});
 });
 const TOP = CLIMB[CLIMB.length-1];
 const trophy = makeMask('#ffd23f', true); trophy.position.set(TOP[0], TOP[2]+1.2, TOP[1]); trophy.scale.setScalar(1.5); base.add(trophy);

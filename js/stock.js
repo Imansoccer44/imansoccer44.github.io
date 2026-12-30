@@ -6,8 +6,8 @@
 // During a run the shares wait in S.pending. A reset pays them out, together with the pay multiplier they add.
 const STOCK_PER = 3, STOCK_COINS = 1e6;
 // Past BIG shares in one run (Hot stock not counted) each further share takes far more coins: 10 times the Stock
-// takes 10^(2/BIG_POW) = about 6,400 times the coins, not 100. Tuned so Solid gold takes about 15 hours of perfect play.
-const BIG = 1e6, BIG_POW = .525;
+// takes 10^(2/BIG_POW) = about 45,000 times the coins, not 100. Tuned so Solid gold takes about 15 hours of perfect play.
+const BIG = 1e6, BIG_POW = .43;
 const sharesAt = coins => { const n = STOCK_PER*Math.sqrt(coins/STOCK_COINS); return n <= BIG ? n : BIG*Math.pow(n/BIG, BIG_POW); };
 const coinsAt = shares => { const n = shares <= BIG ? shares : BIG*Math.pow(shares/BIG, 1/BIG_POW); return Math.pow(n/STOCK_PER, 2)*STOCK_COINS; };   // the other way round
 const nextShareAt = () => coinsAt(sharesAt(S.peak) + (1 - S.pending % 1)/stockMult());
@@ -15,7 +15,7 @@ const MULT_PER_SHARE = .02;                                     // every share e
 const nextMult = () => Math.pow(2, S.stars) + MULT_PER_SHARE*Math.floor(S.earned + S.pending);   // stars: resets made before Stock existed
 const canReset = () => megaAny() && nextMult() > S.mult + 1e-9;
 const fmtUp = n => { let k = n; for (let i = 0; i < 40 && n > 9999 && parseShort(fmt(k)) < n; i++) k *= 1.002; return fmt(n > 9999 ? k : Math.ceil(n)); };   // never shows less than is needed
-const parseShort = s => parseFloat(s.replace(/,/g,''))*({K:1e3,M:1e6,B:1e9,T:1e12,Qa:1e15,Qi:1e18,Sx:1e21,Sp:1e24,Oc:1e27,No:1e30}[s.replace(/[\d.,]/g,'')] || 1);
+const parseShort = s => parseFloat(s.replace(/,/g,''))*({K:1e3,M:1e6,B:1e9,T:1e12,Qa:1e15,Qi:1e18,Sx:1e21,Sp:1e24,Oc:1e27,No:1e30,Dc:1e33,Ud:1e36,Dd:1e39}[s.replace(/[\d.,]/g,'')] || 1);
 // Every upgrade in PERM can be bought forever; each level costs grow times the last.
 const dealPct = l => { const p = 100 - 100*Math.pow(.9,l); return +p.toFixed(p < 80 ? 0 : p < 99 ? 1 : 3); };
 const goldText = l => { const n = Math.floor(l/20), r = l*5 - n*100, m = 5 + 4*n;   // 20 levels make 5x certain, then 9x starts
@@ -88,7 +88,7 @@ function drawReset(){                                        // the same offer i
 let resetSure = false;
 function askReset(e){
   if (!canReset()) return; if (!resetSure){ resetSure = true; e.currentTarget.textContent = 'Tap again to reset'; return; }
-  const n = START(); for (const k of ['moon','space','solid','stock','earned','perm','permMoon','permSpace','ipo','stars','jobs','t']) n[k] = S[k]; n.mult = nextMult(); const got = S.pending; n.stock += got; n.earned += got; n.resets = S.resets + 1; S = n; for (const w of otherWorlds()) S.parked[w] = freshShop();
+  const n = START(); for (const k of ['moon','space','spv','solid','stock','earned','perm','permMoon','permSpace','ipo','stars','jobs','t']) n[k] = S[k]; n.mult = nextMult(); const got = S.pending; n.stock += got; n.earned += got; n.resets = S.resets + 1; S = n; for (const w of otherWorlds()) S.parked[w] = freshShop();
   resetAll(); shown = 0; boost = 0; save(true); closeMenu(); flashScreen(); showG.visible = true; show.tail = 3; burst(3,3,3,220,12,'#35c26b'); burst(3,4,3,120,8,'#ffd23f'); chord([262,392,523,784,1046]); popup(`+${fmt(got)} Stock\nEvery job now pays ${X(S.mult)}`);
 }
 function openMarket(){ if (mode !== 'play') return; mode = 'menu'; letGo(); drawMarket(); drawReset(); $('market').hidden = false; }

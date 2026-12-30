@@ -65,7 +65,7 @@ const LOOK = {                                                   // sky, fog and
   space:{back:'#04050f', fog:0x141a3a, sun:0xe6efff, hemi:0xa9b8ff, low:0x3d4a7a}
 };
 function paintWorld(){
-  helmets(); if (painted === S.world) return; const lists = {earth:yardSolids, moon:moonSolids, space:spaceSolids}, l = LOOK[S.world];
+  helmets(); climbWorld(); if (painted === S.world) return; const lists = {earth:yardSolids, moon:moonSolids, space:spaceSolids}, l = LOOK[S.world];
   for (const s of lists[painted]){ const i = solids.indexOf(s); if (i >= 0) solids.splice(i,1); } solids.push(...lists[S.world]); painted = S.world;
   yard.visible = sky.visible = S.world === 'earth'; moonYard.visible = S.world === 'moon'; spaceYard.visible = S.world === 'space'; spaceFloor(S.world === 'space'); scene.background = l.back ? new THREE.Color(l.back) : null;
   DRY.set(l.fog); sun.color.set(l.sun); hemi.color.set(l.hemi); hemi.groundColor.set(l.low); ev.wet = ev.gale = 0;
@@ -88,7 +88,7 @@ function drawTravel(){                                           // one button f
 
 // ---- buying a world and flying there
 function buyWorld(w){
-  if (isOpen(w) || w !== nextWorld() || S.stock < WORLDS[w].unlock) return; S.stock -= WORLDS[w].unlock; S[w] = true; S.parked[w] = freshShop(); save(true);
+  if (isOpen(w) || w !== nextWorld() || S.stock < WORLDS[w].unlock) return; S.stock -= WORLDS[w].unlock; S[w] = true; if (w === 'space') S.spv = 2; S.parked[w] = freshShop(); save(true);
   if (mode === 'menu') closeMenu(); chord([392,523,659,784,1046,1318],.09); travel(w);
 }
 let trip = null; const UP = CALM ? .5 : 2.3, DOWN = CALM ? .4 : 1.9;

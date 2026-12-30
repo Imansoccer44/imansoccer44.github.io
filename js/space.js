@@ -47,7 +47,7 @@ function spaceFloor(on){ slabMesh.material = on ? spaceSlab : slabMat; edgeMesh.
   { const o = new THREE.Group(); o.position.set(-24,0,14); g.add(o); cyl(o,.6,.9,.6,HULL2,0,.3,0,10); cyl(o,.14,.14,3,HULL,0,1.8,0,8); const d = new THREE.Group(); d.position.y = 3.6; o.add(d); const q = cyl(d,1.3,.2,.5,HULL,0,.3,0,20); q.rotation.x = .6; cyl(d,.05,.05,1.2,lit(PINK),0,.9,.3,6).rotation.x = .6; spaceMoves.push(t => d.rotation.y = t*.5); solid(-24,14,1.6,1.6,3); }
   // drones carrying crates
   const drones = [0,1,2].map(i => { const o = new THREE.Group(); g.add(o); box(o,1,.35,1,HULL,0,0,0,.1); for (const [x,z] of [[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]]){ cyl(o,.42,.42,.08,lit(CYAN,1.6),x,.15,z,12); } box(o,.8,.7,.8,['#ffc21a','#e8622a','#46c07a'][i],0,-.65,0,.08); g.far.push(o); return o; });
-  spaceMoves.push(t => drones.forEach((o,i) => { const a = t*(.13+.03*i)+i*2.1; o.position.set(Math.cos(a)*(38-i*2), 15+i*3+Math.sin(t+i)*.6, Math.sin(a)*(33-i*2)); o.rotation.y = -a; }));
+  spaceMoves.push(t => drones.forEach((o,i) => { const a = t*(.13+.03*i)+i*2.1; o.position.set(Math.cos(a)*(23-i*2), 16+i*3+Math.sin(t+i)*.6, Math.sin(a)*(20-i*2)); o.rotation.y = -a; }));
   // the great ring around the station, with its spokes and solar wings
   const far = (m) => { g.add(m); g.far.push(m); return m; };
   { const o = far(new THREE.Group()); o.position.y = -8;
