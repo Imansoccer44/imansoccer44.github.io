@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weld Works Tycoon</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap">
+<link rel="stylesheet" href="game.css">
+<meta name="description" content="A 3D welding tycoon game. Weld jobs for coins, hire a crew and grow a rusty garage into Mega Corp.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Weld Works">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14202f">
+<meta property="og:title" content="Weld Works Tycoon">
+<meta property="og:description" content="Weld jobs for coins, hire a crew and grow a rusty garage into Mega Corp.">
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the welding yard"></canvas>
+
+<div id="hud" hidden>
+  <div id="money"><b id="cash">0</b><span id="rate"></span><span id="other" hidden></span><span id="boost" hidden></span><button id="stockBtn" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 18l6-7 4 4 8-10M15 5h6v6" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><em id="stockNum"></em><small id="stockNext"></small><i><s id="stockBar"></s></i></button></div>
+  <div id="top"><button id="mute" class="small">Sound on</button><button id="menuBtn" class="small">Menu</button></div>
+  <button id="travel" class="small" hidden>To Moon</button>
+  <div id="goal"><i><s id="goalBar"></s></i><span id="goalText"></span></div>
+  <div id="event" hidden><b id="eventName"></b><em id="eventTime"></em><span id="eventText"></span><i><s id="eventBar"></s></i></div>
+  <div id="pop" aria-live="polite"></div>
+  <div id="stick"><i></i></div>
+  <button id="jump">Jump</button>
+  <button id="weldBtn" hidden>Start job</button>
+</div>
+
+<div id="flash"></div>
+<div id="fade"></div>
+<div id="banner" aria-live="polite"><p id="bannerTop"></p><b id="bannerName"></b><p id="bannerSub"></p></div>
+
+<section id="weld" hidden>
+  <ol id="steps"></ol>
+  <p id="weldTip"></p>
+  <canvas id="seam" width="900" height="190"></canvas>
+  <div id="weldRow">
+    <button id="torch">Hold to cut</button>
+        <button id="weldDone" class="plain">Leave</button>
+  </div>
+</section>
+
+<section id="title" class="screen">
+  <div>
+    <h1>Weld Works<br>Tycoon</h1>
+    <p>Weld jobs for coins, hire a crew and grow a rusty garage into Mega Corp.</p>
+    <button id="play">Loading</button>
+    <button id="codeOpen" class="plain">Load a save code</button>
+    <ul class="touch"><li>Left thumb: walk</li><li>Right thumb: look around</li><li>Step on a pad to buy it</li></ul>
+    <ul class="keys"><li>WASD or arrows: walk</li><li>Drag: look around</li><li>Space: jump or work, E: start job</li></ul>
+  </div>
+</section>
+
+<section id="menu" class="screen" hidden>
+  <div>
+    <h2 id="menuTitle">Paused</h2>
+    <p id="menuText"></p>
+    <button id="resume">Keep playing</button>
+    <button id="prestige" hidden></button>
+    <button id="codeOpen2" class="plain">Save code</button>
+    <button id="silent" class="plain" hidden></button>
+    <p id="silentText" hidden>Turn this on to hear the game in silent mode. It pauses your music.</p>
+    <button id="restart" class="plain">Erase saved game</button>
+  </div>
+</section>
+
+<section id="codes" class="screen" hidden>
+  <div>
+    <h2>Save code</h2>
+    <p id="codeInfo"></p>
+    <textarea id="codeOut" rows="3" readonly aria-label="Your save code"></textarea>
+    <button id="codeCopy">Copy my code</button>
+    <textarea id="codeIn" rows="3" placeholder="Paste a save code here" aria-label="Paste a save code" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <button id="codeLoad" class="plain">Load this code</button>
+    <button id="codeBack" class="plain">Back</button>
+  </div>
+</section>
+
+<section id="market" class="screen" hidden>
+  <div>
+    <h2>Stock exchange</h2>
+    <p id="marketInfo"></p>
+    <ul id="perms"></ul>
+    <button id="marketClose">Back to work</button>
+    <h3>Reset for more pay</h3>
+    <p id="resetInfo" class="fine"></p>
+    <button id="marketReset"></button>
+  </div>
+</section>
+
+<script src="js/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/machines.js"></script>
+<script src="js/gear.js"></script>
+<script src="js/gold.js"></script>
+<script src="js/show.js"></script>
+<script src="js/stock.js"></script>
+<script src="js/events.js"></script>
+<script src="js/moon.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/land.js"></script>
+<script src="js/codes.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

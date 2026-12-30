@@ -1,0 +1,97 @@
+:root{color-scheme:dark;--ink:#fff;--steel:#1f2b3d;--hot:#ff7a1a;--go:#35c26b;--gold:#ffd23f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#6fb3d9;color:var(--ink);font:700 16px/1.4 Nunito,system-ui,sans-serif;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:400 20px/1 "Lilita One",system-ui,sans-serif;color:#fff;background:var(--hot);border:0;border-radius:14px;min-height:52px;padding:0 26px;box-shadow:0 5px 0 #b34a06;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #b34a06}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button.plain,button.small{background:var(--steel);box-shadow:0 4px 0 #101826}
+button.small{min-height:44px;font-size:16px;padding:0 14px}
+#hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud button{pointer-events:auto}
+#money{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));text-shadow:0 2px 0 #14202f,0 0 8px #14202f}
+#money b{display:block;font:400 40px/1 "Lilita One",system-ui;color:var(--gold)}
+#money span{display:block;font-weight:900}
+#money b::before{content:"";display:inline-block;width:.72em;height:.72em;margin-right:.2em;border-radius:50%;background:radial-gradient(circle,#ffb300 0 38%,#ffe27a 40% 58%,#f09a00 60%);box-shadow:0 2px 0 #14202f}
+#boost{color:#9dffbf}
+#top{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px}
+#goal{position:absolute;left:50%;top:calc(94px + env(safe-area-inset-top));transform:translateX(-50%);width:min(340px,calc(100% - 28px));background:#1f2b3dde;border-radius:12px;padding:8px 14px 10px;text-align:center;font-weight:900}
+#goal i{display:block;height:7px;border-radius:9px;background:#0d1522;overflow:hidden;margin-bottom:6px}
+#goal s{display:block;height:100%;width:0;background:var(--go)}
+@media(min-width:760px){#goal{top:calc(12px + env(safe-area-inset-top))}}
+#event{position:absolute;left:50%;transform:translateX(-50%);width:min(340px,calc(100% - 28px));border-radius:12px;padding:8px 14px 13px;overflow:hidden;display:grid;grid-template-columns:1fr auto;align-items:baseline;animation:drop .4s ease-out}
+#event.good{background:#14784ce8}#event.bad{background:#a32a1ce8}
+#event b,#event em{font:400 20px/1.2 "Lilita One",system-ui}#event span{grid-column:1/-1;font-size:15px;line-height:1.25}
+#event i{position:absolute;left:0;right:0;bottom:0;height:6px;background:#0006}#event s{display:block;height:100%;background:#fff}
+@keyframes drop{0%{opacity:0;margin-top:-20px}}
+#pop{position:absolute;left:0;right:0;top:34%;text-align:center;font:400 30px/1.15 "Lilita One",system-ui;text-shadow:0 3px 0 #14202f,0 0 12px #14202f;opacity:0;padding:0 20px}
+#pop.on{animation:pop 1.7s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.08)}20%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
+#stick{position:absolute;width:124px;height:124px;border-radius:50%;background:#1f2b3d66;border:3px solid #ffffff66;left:calc(26px + env(safe-area-inset-left));bottom:calc(34px + env(safe-area-inset-bottom))}
+#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#ffffffd0}
+#jump{position:absolute;right:calc(24px + env(safe-area-inset-right));bottom:calc(44px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;padding:0;background:#2f6fb5;box-shadow:0 5px 0 #1b4576}
+#weldBtn{position:absolute;right:calc(20px + env(safe-area-inset-right));bottom:calc(156px + env(safe-area-inset-bottom));width:100px;height:100px;border-radius:50%;padding:0 8px;font-size:22px}
+body.mouse #stick,body.mouse #jump{display:none}
+body.welding #stick,body.welding #jump,body.welding #weldBtn,body.welding #goal{display:none}
+#weld{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(620px,calc(100% - 24px));background:#16202fee;border-radius:20px;padding:14px;text-align:center}
+#steps{list-style:none;display:flex;gap:6px;margin:0 0 8px;padding:0}#steps li{flex:1;border-radius:9px;background:#2b3950;padding:4px 0;font-weight:900}#steps li.on{background:var(--hot)}#steps li.ok{background:var(--go);color:#07240f}
+#weldTip{margin:0 0 8px;min-height:1.4em}
+#seam{width:100%;display:block;border-radius:10px}
+#weldRow{display:flex;gap:10px;margin-top:12px}
+#weldRow button{flex:1;padding:0 8px;min-height:68px}
+#weldRow .plain{flex:0 1 120px;font-size:17px}
+.screen{position:fixed;inset:0;display:grid;align-content:end;justify-items:center;text-align:center;padding:24px 22px calc(34px + env(safe-area-inset-bottom));background:linear-gradient(#0d152200 25%,#0d1522d9 78%);overflow:auto}
+.screen>div{max-width:460px}
+.screen h1{font:400 clamp(50px,15vw,84px)/.92 "Lilita One",system-ui;margin:0 0 14px;color:var(--gold);text-shadow:0 5px 0 #a33d06,0 9px 22px #0008}
+.screen h2{font:400 42px/1.05 "Lilita One",system-ui;margin:0 0 10px;color:var(--gold)}
+.screen p{margin:0 0 18px;font-size:18px}
+.screen button{width:min(300px,100%);margin:0 auto 12px;display:block;min-height:60px;font-size:24px}
+.screen button.plain{font-size:18px;min-height:50px}
+.screen ul{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;font-size:15px}
+#money #stockBtn{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;margin-top:8px;min-height:44px;padding:0 14px 4px 12px;font-size:18px;background:#128a57;box-shadow:0 4px 0 #0a5636}
+#stockBtn em{font-style:normal;white-space:nowrap}#stockBtn small{text-align:left;font:900 14px/1.2 Nunito,system-ui,sans-serif;color:#c9ffe2;white-space:nowrap;border-left:2px solid #ffffff40;padding-left:9px}#stockBtn i{position:absolute;left:0;right:0;bottom:0;height:5px;background:#0a5636}#stockBtn s{display:block;height:100%;background:#8dffc4}
+#stockBtn.up{animation:up .5s ease-out}
+@keyframes up{40%{transform:scale(1.14)}}
+#market{align-content:safe center;background:#0d1522e6;touch-action:pan-y}
+#market>div{width:min(460px,100%)}
+#market p{margin-bottom:12px}#market h3{font:400 26px/1.1 "Lilita One",system-ui;color:var(--gold);margin:22px 0 0}
+#prestige,#marketReset{background:#7a4fd0;box-shadow:0 5px 0 #4b2c8c}#prestige:disabled,#marketReset:disabled{background:#3b4a63;box-shadow:0 4px 0 #1b2536;color:#c3cede;font-size:18px}
+#market #marketClose{margin-top:14px}
+#market .fine{font-size:15px;margin:12px 0}
+.screen #perms{display:block;margin:0;text-align:left}
+#perms li{display:flex;align-items:center;gap:12px;background:#22304a;border-radius:14px;padding:9px 10px 11px 14px;margin-bottom:8px}
+#perms div{flex:1}#perms b{display:block;font:400 20px/1.15 "Lilita One",system-ui;color:#8dffc4}#perms span{display:block;font-size:15px;line-height:1.25}
+.screen #perms button{flex:none;width:112px;margin:0;min-height:46px;font-size:17px;padding:0 6px;background:#128a57;box-shadow:0 4px 0 #0a5636;touch-action:manipulation}
+.screen #perms button:disabled{background:#3b4a63;box-shadow:0 4px 0 #1b2536;color:#c3cede}
+#menu{align-content:center;background:#0d1522d0}
+.keys{display:none!important}
+body.mouse .keys{display:flex!important}
+body.mouse .touch{display:none!important}
+@media(max-height:480px){.screen h1{font-size:46px}.screen h1 br{display:none}#goal{top:12px;width:300px}#pop{top:24%}#weld{padding:8px;width:min(560px,60%)}#seam{max-height:120px}#weldRow button{min-height:48px}#stick{bottom:18px}#jump{bottom:22px}#weldBtn{bottom:126px}.screen p{margin-bottom:10px}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.on{animation:flash .9s ease-out}
+@keyframes flash{0%{opacity:0}8%{opacity:.35}100%{opacity:0}}
+body.show #pop{visibility:hidden}
+#banner{position:fixed;left:0;right:0;top:27%;text-align:center;padding:0 18px;pointer-events:none;display:none;text-shadow:0 3px 0 #14202f,0 0 14px #14202f}
+body.show #banner{display:block;animation:banner 3.6s ease-out both}
+#banner b{display:block;font:400 clamp(38px,11vw,72px)/1 "Lilita One",system-ui;color:var(--gold);-webkit-text-stroke:3px #14202f;paint-order:stroke fill;filter:drop-shadow(0 4px 0 #14202f)}
+#banner p{margin:5px auto;max-width:400px;font-size:17px;line-height:1.25;font-weight:900}
+@keyframes banner{0%{opacity:0;transform:scale(.4)}8%{opacity:1;transform:scale(1.06)}13%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+@media(prefers-reduced-motion:reduce){#pop.on{animation-timing-function:steps(4)}}
+
+#travel{min-height:38px!important;position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(60px + env(safe-area-inset-top));background:#5b4fc4!important;box-shadow:0 4px 0 #362d85!important}
+#money #other{font-size:14px;color:#cfd6ff}
+#fade{position:fixed;inset:0;background:#05070d;opacity:0;pointer-events:none}
+body.fly #hud,body.welding #travel{visibility:hidden}
+#perms li.moon button{background:#5b4fc4;box-shadow:0 4px 0 #362d85}
+#perms li.solid{background:#4a3410;margin-top:14px;box-shadow:inset 0 0 0 2px #f5b21a}#perms li.solid b{color:#ffd75e}#perms li.solid button:not(:disabled){background:#f5b21a;color:#2b1c02;box-shadow:0 4px 0 #9a6606}
+#perms li.won{animation:won .8s ease-out}
+@keyframes won{0%{background:#8dffc4;transform:scale(1.05);box-shadow:0 0 0 0 #8dffc4}30%{box-shadow:0 0 26px 6px #8dffc4aa}100%{background:#22304a;transform:none;box-shadow:0 0 0 0 #8dffc400}}
+.bit{position:fixed;width:11px;height:11px;border-radius:3px;pointer-events:none;animation:bit .85s cubic-bezier(.1,.7,.4,1) forwards}
+@keyframes bit{100%{transform:translate(var(--x),var(--y)) rotate(400deg);opacity:0}}
+#perms #permHead{display:block;background:none;padding:10px 4px 4px;margin:0}
+#perms #permHead b{color:var(--gold);font-size:24px}
+
+.screen textarea{display:block;width:min(300px,100%);margin:0 auto 12px;padding:10px 12px;border:2px solid #4a5f82;border-radius:12px;background:#0d1522;color:#dfe9f7;font:600 16px/1.35 ui-monospace,Menlo,monospace;resize:none;touch-action:auto;-webkit-user-select:text;user-select:text;word-break:break-all}
+#codes{background:#0d1522ea;align-content:safe center}
