@@ -60,6 +60,10 @@ const JET_COST = {earth:100, moon:200};                         // Stock, bought
 const JET = {lift:6.5, top:38, run:1.3};                        // climb speed, highest flight, how much faster you move in the air
 const MOON_COST = 500;                                          // Stock
 const WORLDS = {earth:{name:'Earth', pay:1, cost:1, gravity:24, sun:1, hemi:1}, moon:{name:'Moon', pay:20, cost:3000, gravity:12, sun:1.15, hemi:.62}};
+// Early Moon tiers cost more the bigger your pay multiplier is, so the first tiers are never over in a minute.
+// 11x is the multiplier that 500 Stock gives. The effect fades with each tier and is gone at Mega Corp.
+const MOON_SLOW = [0, 0, .7, .6, .5, .35, .2, .1], MOON_FROM = 11, MOON_MOST = 2000;   // by the tier you are buying
+const moonSlow = (tier, mult) => Math.pow(Math.min(MOON_MOST, Math.max(1, mult/MOON_FROM)), MOON_SLOW[tier] || 0);
 const MOON_JOBS = [null,
   [['Lander leg',.95],['Moon lamp',.85]],
   [['Oxygen tank',1],['Tool sled',1.15]],

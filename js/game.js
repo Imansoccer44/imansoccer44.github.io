@@ -165,25 +165,25 @@ function pad(id, x, z, info, buy, stand = true){
   pads.push(p); return p;
 }
 const X = n => (n < 1000 ? +n.toFixed(2) : fmt(n)) + 'x';
-const price = c => Math.max(1, Math.round(c*W().cost*Math.pow(.9, perm('deal'))*evIs('price')));   // what a list price comes to right now
+const price = (c, tier = 0) => Math.max(1, Math.round(c*W().cost*(S.world === 'moon' ? moonSlow(tier, S.mult) : 1)*Math.pow(.9, perm('deal'))*evIs('price')));   // what a list price comes to right now
 const toolCost = (k, tier) => Math.round(TOOL_COST[tier]*TOOLS[k].cost);
 const toolsLeft = () => TOOL_IDS.filter(k => S.tools[k] <= S.shop);   // tools the next shop tier still waits for
-const bundleCost = () => toolsLeft().reduce((a,k) => { for (let t = S.tools[k]+1; t <= S.shop+1; t++) a += price(toolCost(k,t)); return a; }, price(SHOPS[S.shop+1].cost));
+const bundleCost = () => toolsLeft().reduce((a,k) => { for (let t = S.tools[k]+1; t <= S.shop+1; t++) a += price(toolCost(k,t), t); return a; }, price(SHOPS[S.shop+1].cost, S.shop+1));
 TOOL_IDS.forEach((k,i) => pad(k, -19.4 + i*4.2, 7, () => {
   const t = S.tools[k], n = t+1; if (t >= MAX_TIER) return {t:TOOLS[k].name, full:'Best tier'};
   if (n > S.shop+1) return {t:`${TIER_NAME[t]} ${TOOLS[k].name.toLowerCase()}`, full:`Next needs: ${shopName(S.shop+1)}`};
-  return {t:`${TIER_NAME[n]} ${TOOLS[k].name.toLowerCase()}`, sub:`${TOOLS[k].step} speed ${X(TOOL_SPEED[t])} to ${X(TOOL_SPEED[n])}`, cost:toolCost(k,n)};
+  return {t:`${TIER_NAME[n]} ${TOOLS[k].name.toLowerCase()}`, sub:`${TOOLS[k].step} speed ${X(TOOL_SPEED[t])} to ${X(TOOL_SPEED[n])}`, cost:toolCost(k,n), tier:n};
 }, () => { S.tools[k]++; paintTools(); popup(`${TIER_NAME[S.tools[k]]} ${TOOLS[k].name.toLowerCase()}\nfor you and your crew`); }));
 pad('hire', 14, 6.3, () => S.workers >= SHOPS[S.shop].workers ? {t:'Hire a worker', full:`More room: ${shopName(S.shop+1)}`} :
-  {t:'Hire a worker', sub:SHOPS[S.shop].workers === Infinity ? `You have ${fmt(S.workers)}, no limit` : `${S.workers} of ${SHOPS[S.shop].workers}, does jobs alone`, cost:hireCost(S.workers)}, () => { S.workers++; syncCrew(); retag(); popup(S.workers > TEAMS ? `Worker ${fmt(S.workers)} hired\nBigger teams, bigger pay` : 'New worker hired\nThey earn while you walk'); });
+  {t:'Hire a worker', sub:SHOPS[S.shop].workers === Infinity ? `You have ${fmt(S.workers)}, no limit` : `${S.workers} of ${SHOPS[S.shop].workers}, does jobs alone`, cost:hireCost(S.workers), tier:S.shop+1}, () => { S.workers++; syncCrew(); retag(); popup(S.workers > TEAMS ? `Worker ${fmt(S.workers)} hired\nBigger teams, bigger pay` : 'New worker hired\nThey earn while you walk'); });
 pad('train', 18.2, 6.3, () => S.shop < MAX_TIER && S.train >= S.shop*TRAIN_PER_SHOP ? {t:'Train the crew', full:`More at: ${shopName(S.shop+1)}`} :
-  {t:'Train the crew', sub:`Quality ${S.train+1}: ${X(1+TRAIN_GAIN*(S.train+1))} pay a job`, cost:TRAIN_COST(S.train)}, () => { S.train++; retag(); popup(`Work quality ${S.train}\nWorkers earn ${X(workerPay())} a job`); });
+  {t:'Train the crew', sub:`Quality ${S.train+1}: ${X(1+TRAIN_GAIN*(S.train+1))} pay a job`, cost:TRAIN_COST(S.train), tier:S.shop+1}, () => { S.train++; retag(); popup(`Work quality ${S.train}\nWorkers earn ${X(workerPay())} a job`); });
 pad('shop', 1, 14.4, () => { const n = S.shop+1, s = SHOPS[n]; if (!s) return null;
   if (toolsReady() < NEED){                                   // with enough coins, one purchase covers the missing tools and the shop
     const c = bundleCost(), left = toolsLeft().length;
     return S.coins >= c ? {t:`Upgrade to ${shopName(n)}`, sub:left === NEED ? 'Buys all tools and the shop' : `Buys ${left} ${left === 1 ? 'tool' : 'tools'} and the shop`, cost:c, bundle:true} : {t:`Upgrade to ${shopName(n)}`, full:`${toolsReady()} of ${NEED} tools are ${TIER_NAME[n]}`, note:`${fmtUp(c)} coins buys it all`};
   }
-  return {t:`Upgrade to ${shopName(n)}`, sub:`${s.bays} benches, ${roomText(s)}`, cost:s.cost};
+  return {t:`Upgrade to ${shopName(n)}`, sub:`${s.bays} benches, ${roomText(s)}`, cost:s.cost, tier:n};
 }, () => {
   const got = toolsLeft(); for (const k of got) S.tools[k] = S.shop+1;
   if (got.length){ paintTools(); refreshPads(); for (const k of got) upgradeFx(pads.find(q => q.id === k)); }
@@ -204,7 +204,7 @@ const ZONES = [['Tools','#2f7fb0',-13.1,6.2,17.6,6.6], ['Workers','#3f9a78',16.1
 
 function refreshPads(){
   for (const p of pads){
-    const o = p.o = p.info(); p.g.visible = !!o; if (!o) continue; if (o.cost && !o.bundle) o.cost = price(o.cost);
+    const o = p.o = p.info(); p.g.visible = !!o; if (!o) continue; if (o.cost && !o.bundle) o.cost = price(o.cost, o.tier);
     const can = o.open || (o.shares && S.stock >= o.shares) || (o.cost != null && S.coins >= o.cost), key = JSON.stringify(o) + can; if (key === p.key) continue; p.key = key;
     p.disc.material.color.set(o.full ? '#6b7683' : can ? '#35c26b' : '#e8622a'); p.disc.material.emissive.set(can ? '#0f7a38' : '#000000');
     p.lab.set(g => { outlined(g, o.t, 256, 62, 54, '#ffffff'); if (o.full){ outlined(g, o.full, 256, 122, 40, '#c9d3df'); if (o.note) outlined(g, o.note, 256, 178, 38, '#ffd23f'); } else { outlined(g, o.sub, 256, 116, 38, '#ffffff'); outlined(g, o.open ? o.word || 'Open' : o.shares ? o.shares + ' Stock' : fmt(o.cost) + ' coins', 256, 196, 70, can ? '#7dffa6' : '#ffd23f'); } });
