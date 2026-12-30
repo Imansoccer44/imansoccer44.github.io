@@ -61,7 +61,7 @@ const crewNow = () => {                                           // what the cr
 function startEvent(id){
   const e = EVENTS[id]; Object.assign(ev, {id, t:e.secs, last:id, hit:false, bolt:1.5});
   let extra = e.text;
-  if (e.gift){ const c = Math.round(Math.max(jobPay(S.shop, S.world)*3*permPay(), passive()*e.gift)); S.coins += c; extra = `+${fmt(c)} coins`; spark(me.g.position.x, me.g.position.y+3, me.g.position.z, 90, '#ffd23f', {v:6,y:3,life:1.3}); }
+  if (e.gift){ const c = Math.round(Math.max(jobPay(S.shop, S.world)*3*permPay(), passive()*e.gift)); S.coins += c; extra = '+' + coinNames(c); for (const k of coin().bits) spark(me.g.position.x, me.g.position.y+3, me.g.position.z, 45, k, {v:6,y:3,life:1.3}); }
   popup(`${e.name}\n${extra}`); chord(e.good ? [523,659,784,1046] : [392,330,277,220], e.good ? .08 : .14);
   const c = document.getElementById('event'); c.className = e.good ? 'good' : 'bad'; $('eventName').textContent = e.name; $('eventText').textContent = extra;
   retag(); refreshPads(); drawEvent();

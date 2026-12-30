@@ -13,7 +13,7 @@ button.small{min-height:44px;font-size:16px;padding:0 14px}
 #money{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));text-shadow:0 2px 0 #14202f,0 0 8px #14202f}
 #money b{display:block;font:400 40px/1 "Lilita One",system-ui;color:var(--gold)}
 #money span{display:block;font-weight:900}
-#money b::before{content:"";display:inline-block;width:.72em;height:.72em;margin-right:.2em;border-radius:50%;background:radial-gradient(circle,#ffb300 0 38%,#ffe27a 40% 58%,#f09a00 60%);box-shadow:0 2px 0 #14202f}
+#money b::before{content:"";display:inline-block;width:.86em;height:.86em;margin:0 .16em 0 -.06em;vertical-align:-.08em;background:var(--coin) center/contain no-repeat}
 #boost{color:#9dffbf}
 #top{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px}
 #goal{position:absolute;left:50%;top:calc(94px + env(safe-area-inset-top));transform:translateX(-50%);width:min(340px,calc(100% - 28px));background:#1f2b3dde;border-radius:12px;padding:8px 14px 10px;text-align:center;font-weight:900}

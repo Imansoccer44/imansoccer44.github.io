@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const START = () => ({v:3, coins:0, shop:1, tools:{cutter:1,clamps:1,welder:1,grinder:1}, workers:0, train:0, dragon:false, dragonMoon:false, dragonSpace:false, stars:0, jobs:0, t:0, ts:0, stock:0, pending:0, earned:0, peak:0, perm:{}, permMoon:{}, permSpace:{}, ipo:false, solid:false, mult:1, rate:MULT_PER_SHARE, resets:0, moon:false, space:false, jet:{earth:false, moon:false, space:false}, world:'earth', parked:{}, spv:0, other:null});
 let S = START();
-let mode = 'title', T = 0, boost = 0, trophyWait = 0, flewSaid = -9;
+let mode = 'title', T = 0, boost = 0, trophyWait = 0;
 
 const starMult = () => permPay() * (boost > 0 ? 2 : 1) * evIs('pay');
 const workerPay = (o = S) => 1 + TRAIN_GAIN*o.train;
@@ -53,7 +53,7 @@ function newJob(b){
   b.tag.visible = b.bg.visible = b.fg.visible = true;
 }
 function tagJob(b){
-  b.tag.set(g => { outlined(g, (b.job.gold > 1 ? 'Golden: ' : '') + b.job.name, 256, 62, 56, b.job.gold > 1 ? '#ffd23f' : '#ffffff'); outlined(g, '+' + fmt(b.job.pay*b.job.gold*starMult()*gradeOf(b)) + ' coins', 256, 126, 54, '#ffd23f'); });
+  b.tag.set(g => { outlined(g, (b.job.gold > 1 ? 'Golden: ' : '') + b.job.name, 256, 62, 56, b.job.gold > 1 ? '#ffd23f' : '#ffffff'); coinText(g, '+' + fmt(b.job.pay*b.job.gold*starMult()*gradeOf(b)), 126, 54, coin().color); });
 }
 const retag = () => bays.forEach(b => b.job && tagJob(b));
 const secs = b => TOOLS[TOOL_IDS[b.step]].share*JOB_WORK[b.job.tier]*b.job.size/speedOf(b.step)/permSpeed()/dragonUp();
@@ -73,12 +73,12 @@ function work(b, amount){                                   // amount = seconds 
 }
 function finish(b){
   payTo(b, 1); const mine = b.who === me, goldPay = b.job.gold, gold = goldPay > 1, pay = Math.round(b.job.paid);
-  if (gold) spark(b.x,2.4,b.z,40,'#ffd23f',{v:7,y:5,life:1.2});
+  if (gold) spark(b.x,2.4,b.z,40,coin().bits[1],{v:7,y:5,life:1.2});
   poseJob(b.job.model, 4, 1); S.jobs++; b.busy = false;
-  spark(b.x,2.2,b.z,mine ? 34 : 14,'#ffd23f',{v:5,y:3,life:.9});
+  spark(b.x,2.2,b.z,mine ? 34 : 14,coin().color,{v:5,y:3,life:.9});
   b.leaving = {m:b.job.model, t:0, b}; leaving.push(b.leaving);
   b.job = null; b.tag.visible = b.bg.visible = b.fg.visible = false; b.wait = mine ? 1.3 : 2;
-  if (mine){ const w = b.q > .9 ? 'Perfect weld' : b.q > .6 ? 'Good weld' : 'Rough weld'; popup((gold ? `Golden job, ${goldPay}x pay` : w) + '\n' + fmt(pay) + ' coins earned'); chord(b.q > .9 ? [523,659,784,1046] : [523,659,784]); }
+  if (mine){ const w = b.q > .9 ? 'Perfect weld' : b.q > .6 ? 'Good weld' : 'Rough weld'; popup((gold ? `Golden job, ${goldPay}x pay` : w) + '\n' + coinNames(pay) + ' earned'); chord(b.q > .9 ? [523,659,784,1046] : [523,659,784]); }
   else { floatText(b, fmt(pay) + ' earned'); }
   refreshPads();
 }
@@ -181,7 +181,7 @@ pad('train', 18.2, 6.3, () => S.shop < MAX_TIER && S.train >= S.shop*TRAIN_PER_S
 pad('shop', 1, 14.4, () => { const n = S.shop+1, s = SHOPS[n]; if (!s) return null;
   if (toolsReady() < NEED){                                   // with enough coins, one purchase covers the missing tools and the shop
     const c = bundleCost(), left = toolsLeft().length;
-    return S.coins >= c ? {t:`Upgrade to ${shopName(n)}`, sub:left === NEED ? 'Buys all tools and the shop' : `Buys ${left} ${left === 1 ? 'tool' : 'tools'} and the shop`, cost:c, bundle:true} : {t:`Upgrade to ${shopName(n)}`, full:`${toolsReady()} of ${NEED} tools are ${TIER_NAME[n]}`, note:`${fmtUp(c)} coins buys it all`};
+    return S.coins >= c ? {t:`Upgrade to ${shopName(n)}`, sub:left === NEED ? 'Buys all tools and the shop' : `Buys ${left} ${left === 1 ? 'tool' : 'tools'} and the shop`, cost:c, bundle:true} : {t:`Upgrade to ${shopName(n)}`, full:`${toolsReady()} of ${NEED} tools are ${TIER_NAME[n]}`, note:`${fmtUp(c)} ${coin().name} buys it all`};
   }
   return {t:`Upgrade to ${shopName(n)}`, sub:`${s.bays} benches, ${roomText(s)}`, cost:s.cost, tier:n};
 }, () => {
@@ -209,9 +209,9 @@ const ZONES = [['Tools','#2f7fb0',-13.1,6.2,17.6,6.6], ['Workers','#3f9a78',16.1
 function refreshPads(){
   for (const p of pads){
     const o = p.o = p.info(); p.g.visible = !!o; if (!o) continue; if (o.cost && !o.bundle) o.cost = price(o.cost, o.tier);
-    const can = o.open || (o.shares && S.stock >= o.shares) || (o.cost != null && S.coins >= o.cost), key = JSON.stringify(o) + can; if (key === p.key) continue; p.key = key;
+    const can = o.open || (o.shares && S.stock >= o.shares) || (o.cost != null && S.coins >= o.cost), key = S.world + JSON.stringify(o) + can; if (key === p.key) continue; p.key = key;
     p.disc.material.color.set(o.full ? '#6b7683' : can ? '#35c26b' : '#e8622a'); p.disc.material.emissive.set(can ? '#0f7a38' : '#000000');
-    p.lab.set(g => { outlined(g, o.t, 256, 62, 54, '#ffffff'); if (o.full){ outlined(g, o.full, 256, 122, 40, '#c9d3df'); if (o.note) outlined(g, o.note, 256, 178, 38, '#ffd23f'); } else { outlined(g, o.sub, 256, 116, 38, '#ffffff'); outlined(g, o.open ? o.word || 'Open' : o.shares ? fmt(o.shares) + ' Stock' : fmt(o.cost) + ' coins', 256, 196, 70, can ? '#7dffa6' : '#ffd23f'); } });
+    p.lab.set(g => { outlined(g, o.t, 256, 62, 54, '#ffffff'); if (o.full){ outlined(g, o.full, 256, 122, 40, '#c9d3df'); if (o.note) outlined(g, o.note, 256, 178, 38, coin().color); } else { outlined(g, o.sub, 256, 116, 38, '#ffffff'); if (o.open || o.shares) outlined(g, o.open ? o.word || 'Open' : fmt(o.shares) + ' Stock', 256, 196, 70, can ? '#7dffa6' : '#ffd23f'); else coinText(g, fmt(o.cost), 196, 70, can ? '#7dffa6' : coin().color); } });
     if (TOOLS[p.id]){ const t = S.tools[p.id]; if (p.tier !== t){ p.tier = t; p.show.clear(); buildTool(p.show, p.id, t); skinAll(p.show); } }
     else if (!p.show.children.length && p.id === 'hire'){ const m = makeMask('#2f9fd0'); m.position.y = .5; p.show.add(m); m.scale.setScalar(1.2); }
     else if (!p.show.children.length && p.id === 'market'){ [.4,.7,.55,1,1.35].forEach((h,i) => box(p.show,.2,h,.3,i === 2 ? '#e0425e' : '#35c26b',-.56+i*.28,h/2,0,.03)); }
@@ -237,8 +237,8 @@ function stepPads(dt){
     if (q.hold < (q.run > 2 ? .4 : 1)) continue;   // speeds up while you stay on
     if (q.o.open || q.o.shares && S.stock >= q.o.shares){ q.hold = -1e9; q.buy(); return; }
     q.hold = 0;                                              // stay on the pad to buy again
-    if (q.o.cost != null && S.coins >= q.o.cost){ const j = jump(q); S.coins -= j.cost; q.run++; q.buy(j.n); spark(q.x,.6,q.z,40,'#ffd23f',{v:5,y:4,life:.9}); chord([392,523,659,784]); refreshPads(); upgradeFx(q); save(true); }
-    else if (q.run = 0, !q.denied || T - q.denied > 2.5){ q.denied = T; tone(170,.16,'square',.1,.7); popup(q.o.full || (q.o.shares ? `You need ${fmt(Math.ceil(q.o.shares - S.stock))} more Stock` : '') || `You need ${fmt(Math.ceil(q.o.cost - S.coins))} more coins`); }
+    if (q.o.cost != null && S.coins >= q.o.cost){ const j = jump(q); S.coins -= j.cost; q.run++; q.buy(j.n); for (const c of coin().bits) spark(q.x,.6,q.z,20,c,{v:5,y:4,life:.9}); chord([392,523,659,784]); refreshPads(); upgradeFx(q); save(true); }
+    else if (q.run = 0, !q.denied || T - q.denied > 2.5){ q.denied = T; tone(170,.16,'square',.1,.7); popup(q.o.full || (q.o.shares ? `You need ${fmt(Math.ceil(q.o.shares - S.stock))} more Stock` : '') || `You need ${fmt(Math.ceil(q.o.cost - S.coins))} more ${coin().name}`); }
   }
 }
 
@@ -336,8 +336,7 @@ function stepPlayer(dt){
   $('weldBtn').hidden = !bayNear;
   // golden mask on top of the scrap stack
   trophyWait -= dt; trophy.visible = trophyWait <= 0; trophy.rotation.y += dt*1.6;
-  if (trophy.visible && p.distanceTo(trophy.position) < 2 && flew){ if (T - flewSaid > 6){ flewSaid = T; popup('No jet packs on this climb\nGo back down and jump your way up'); } }
-  else if (trophy.visible && p.distanceTo(trophy.position) < 2){ trophyWait = 120; boost = CLIMB_SECS; popup(`Golden mask\nDouble pay for ${CLIMB_SECS} seconds`); chord([523,659,784,1046,1318]); spark(p.x,p.y+1.5,p.z,60,'#ffd23f',{v:6}); }
+  if (trophy.visible && p.distanceTo(trophy.position) < 2){ trophyWait = 120; boost = CLIMB_SECS; popup(`Golden mask\nDouble pay for ${CLIMB_SECS} seconds`); chord([523,659,784,1046,1318]); spark(p.x,p.y+1.5,p.z,60,'#ffd23f',{v:6}); }
 }
 
 // ---- doing a job by hand
@@ -499,7 +498,7 @@ async function openCloud(){
 function away(){                                             // the crew keeps earning while the game is closed
   const s = S.ts ? (Date.now() - S.ts)/1000 : 0, paid = w => Math.min(7200*(1 + perm('night',w)), s)*nightPct(perm('night',w))/100;   // each shop has its own Night shift
   const made = [S.world, ...otherWorlds()].map(w => [w, shopAt(w), Math.floor(passive(shopAt(w), w)*paid(w))]).filter(m => m[2] > 0);
-  if (s > 60 && made.length){ for (const [,o,c] of made) o.coins += c; popup('While you were away\n' + (S.moon ? made.map(([w,,c]) => `${WORLDS[w].name} made ${fmt(c)} coins`).join('\n') : `your crew made ${fmt(made[0][2])} coins`)); } S.ts = Date.now();
+  if (s > 60 && made.length){ for (const [,o,c] of made) o.coins += c; popup('While you were away\n' + (S.moon ? made.map(([w,,c]) => `${WORLDS[w].name} made ${fmt(c)} ${w === 'earth' ? 'coins' : COINS[w].name}`).join('\n') : `your crew made ${fmt(made[0][2])} coins`)); } S.ts = Date.now();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); else { last = 0; if (mode !== 'title') away(); } });
 addEventListener('pagehide', () => save(true));

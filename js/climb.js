@@ -5,7 +5,7 @@ const CLIMBS = {
   moon:[[-31,3,2.4,1.9],[-36.4,4.4,5.1,1.7],[-39.6,0,7.8,1.6,0,1.3],[-36,-4.4,10.5,1.6],[-31,-3.6,13.2,1.5,1.4,0],[-31.6,2.2,15.9,1.5],[-36.6,4.8,18.6,1.4,0,1.5],[-40,.4,21.3,1.4],[-35.4,-.6,24,1.8]],
   space:[[-31,3,3.6,1.7],[-38.8,5.4,7.7,1.5],[-40.4,-2.6,11.8,1.35,0,2],[-32.6,-5.8,15.9,1.35,0,0,1],[-29.8,2.2,20,1.25,2,0],[-37.4,6,24.1,1.25,0,0,1],[-40.4,-2,28.2,1.25,0,2.2],[-33,-1.6,32.3,1.7]]
 };
-const climbG = {}, climbMoves = []; let flew = false;            // flew: a jet pack was used since you last stood on the ground
+const climbG = {}, climbMoves = [];
 for (const w in CLIMBS){
   const g = climbG[w] = new THREE.Group(); g.visible = false; scene.add(g); const c = w === 'moon' ? [mat('#46d8ff',{emissive:'#1e9fd0',emissiveIntensity:1.6}), mat('#e6ebf0'), mat('#ffb03a',{emissive:'#ff8a00',emissiveIntensity:1.4})] : [lit(CYAN), mat(HULL), lit(PINK)];
   CLIMBS[w].forEach(([x,z,h,s,mx = 0,mz = 0,blink = 0],i) => {
@@ -16,14 +16,14 @@ for (const w in CLIMBS){
 }
 for (const s of solids) if (s.climb) yardSolids.push(s);
 function climbWorld(){                                           // show this world's climb and put the mask on top of it
-  climbEarth.visible = S.world === 'earth'; for (const w in climbG) climbG[w].visible = S.world === w; flew = false;
+  climbEarth.visible = S.world === 'earth'; for (const w in climbG) climbG[w].visible = S.world === w;
   const t = CLIMBS[S.world] ? CLIMBS[S.world].at(-1) : TOP; trophy.position.set(t[0], t[2]+1.2, t[1]); climbSign.position.set(...(CLIMBS[S.world] ? [-33,3.3,8.5] : [-32,3.3,5])); paintClimbSign();
 }
 function paintClimbSign(){
-  climbSign.set(g => { outlined(g, S.world === 'earth' ? 'Scrap climb' : S.world === 'moon' ? 'Moon climb' : 'Space climb',256,66,64,'#ffd23f'); outlined(g, S.world === 'earth' ? 'Double pay at the top' : 'Double pay, no jet packs',256,130,44,'#ffffff'); });
+  climbSign.set(g => { outlined(g, S.world === 'earth' ? 'Scrap climb' : S.world === 'moon' ? 'Moon climb' : 'Space climb',256,66,64,'#ffd23f'); outlined(g, 'Double pay at the top',256,130,44,'#ffffff'); });
 }
 function stepClimb(){
-  if (!CLIMBS[S.world]) return; if (jetOn) flew = true; else if (!air && me.g.position.y < .3) flew = false;
+  if (!CLIMBS[S.world]) return;
   for (const m of climbMoves){ if (m.w !== S.world) continue; const a = T*.9 + m.i*1.7; m.o.position.x = m.x + Math.sin(a)*m.mx; m.o.position.z = m.z + Math.sin(a)*m.mz; m.o.updateMatrixWorld();
     if (m.blink){ const k = (T + m.i*1.3) % 5; m.o.visible = k < 3.7; m.edge.visible = k < 2.7 || Math.sin(T*24) > 0; } }   // flickers for a second before it goes
 }
