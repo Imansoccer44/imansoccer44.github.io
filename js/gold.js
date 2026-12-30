@@ -1,6 +1,6 @@
 // The solid gold skin: one purchase, looks only, kept through resets. Meshes swap to a gold version of
 // their own material, darker or lighter like the original, so shapes stay readable. Lights and signs stay.
-const SOLID_COST = 1e9;                                          // Stock
+const SOLID_COST = 1e12;                                         // Stock
 const goldFrom = new Map(), golds = new Set(), goldShades = [];
 const GOLD_RAMP = ['#98580a','#e8981a','#ffc02e','#ffe08a'];
 const goldAt = k => { const i = Math.min(2.999, Math.max(0, k)*3), a = i|0; return new THREE.Color(GOLD_RAMP[a]).lerp(new THREE.Color(GOLD_RAMP[a+1]), i - a); };
