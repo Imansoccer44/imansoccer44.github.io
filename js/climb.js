@@ -1,8 +1,8 @@
 // The harder climbs on the Moon and in Deep Space: hover plates up to the golden mask. Earth keeps its scrap climb (world.js).
 // [x, z, height, size, slide x, slide z, blink]: slide = how far it moves each way, blink = it switches off for a moment.
-// A jump reaches 3.7 high on the Moon and 5.5 in Deep Space, so no plate can be skipped.
+// A jump reaches 2.7 high on the Moon and 5.5 in Deep Space, so no plate can be skipped.
 const CLIMBS = {
-  moon:[[-31,3,2.4,1.9],[-36.4,4.4,5.1,1.7],[-39.6,0,7.8,1.6,0,1.3],[-36,-4.4,10.5,1.6],[-31,-3.6,13.2,1.5,1.4,0],[-31.6,2.2,15.9,1.5],[-36.6,4.8,18.6,1.4,0,1.5],[-40,.4,21.3,1.4],[-35.4,-.6,24,1.8]],
+  moon:[[-31.5,2.1,1.8,2.05],[-35.2,3.5,3.85,1.85],[-38.2,0.7,5.9,1.75,0.0,0.8],[-36.1,-2.8,7.95,1.75],[-32.2,-3.0,10.0,1.65,0.8,0.0],[-31.8,1.1,12.05,1.65],[-35.4,3.0,14.1,1.55,0.0,0.9],[-38.3,0.4,16.15,1.55],[-36.2,-3.0,18.2,1.55,0.8,0.0],[-32.4,-2.4,20.25,1.55],[-34.5,0.9,22.3,1.95]],
   space:[[-31,3,3.6,1.7],[-38.8,5.4,7.7,1.5],[-40.4,-2.6,11.8,1.35,0,2],[-32.6,-5.8,15.9,1.35,0,0,1],[-29.8,2.2,20,1.25,2,0],[-37.4,6,24.1,1.25,0,0,1],[-40.4,-2,28.2,1.25,0,2.2],[-33,-1.6,32.3,1.7]]
 };
 const climbG = {}, climbMoves = [];

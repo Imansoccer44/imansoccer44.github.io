@@ -63,7 +63,7 @@ const JET = {lift:6.5, top:38, run:1.3};                        // climb speed, 
 const MOON_COST = 500, SPACE_COST = 10000000;                   // Stock
 const WORLDS = {
   earth:{name:'Earth', the:'Earth', pay:1, cost:1, stock:1, gravity:24, sun:1, hemi:1, perm:'perm', dragon:'dragon', dragonId:'dragon'},
-  moon:{name:'Moon', the:'the Moon', on:'on ', pay:20, cost:3000, stock:1, gravity:12, sun:1.15, hemi:.62, from:11, most:182, unlock:MOON_COST, perm:'permMoon', dragon:'dragonMoon', dragonId:'moondragon'},
+  moon:{name:'Moon', the:'the Moon', on:'on ', pay:20, cost:3000, stock:1, gravity:16, sun:1.15, hemi:.62, from:11, most:182, unlock:MOON_COST, perm:'permMoon', dragon:'dragonMoon', dragonId:'moondragon'},
   space:{name:'Deep Space', the:'Deep Space', pay:4e8, cost:1.31e15, stock:20000, gravity:8, sun:1.1, hemi:1, from:200000, most:1e12, brandSlow:true, slow:[0, 0, .85, .75, .65, .55, .45, .35], unlock:SPACE_COST, perm:'permSpace', dragon:'dragonSpace', dragonId:'spacedragon'}
 };
 const WORLD_IDS = Object.keys(WORLDS);
