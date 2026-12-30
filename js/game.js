@@ -1,6 +1,6 @@
 // State, benches, workers, pads, player, camera, doing a job by hand, saving.
 const $ = id => document.getElementById(id);
-const START = () => ({v:3, coins:0, shop:1, tools:{cutter:1,clamps:1,welder:1,grinder:1}, workers:0, train:0, dragon:false, dragonMoon:false, stars:0, jobs:0, t:0, ts:0, stock:0, pending:0, earned:0, peak:0, perm:{}, permMoon:{}, ipo:false, solid:false, mult:1, rate:MULT_PER_SHARE, resets:0, moon:false, jet:{earth:false, moon:false}, world:'earth', other:null});
+const START = () => ({v:3, coins:0, shop:1, tools:{cutter:1,clamps:1,welder:1,grinder:1}, workers:0, train:0, dragon:false, dragonMoon:false, dragonSpace:false, stars:0, jobs:0, t:0, ts:0, stock:0, pending:0, earned:0, peak:0, perm:{}, permMoon:{}, permSpace:{}, ipo:false, solid:false, mult:1, rate:MULT_PER_SHARE, resets:0, moon:false, space:false, jet:{earth:false, moon:false, space:false}, world:'earth', parked:{}, other:null});
 let S = START();
 let mode = 'title', T = 0, boost = 0, trophyWait = 0;
 
@@ -8,7 +8,7 @@ const starMult = () => permPay() * (boost > 0 ? 2 : 1) * evIs('pay');
 const workerPay = (o = S) => 1 + TRAIN_GAIN*o.train;
 const speedOf = step => TOOL_SPEED[S.tools[TOOL_IDS[step]]];
 const workerSecs = (o = S, w = S.world) => TOOL_IDS.reduce((a,k) => a + TOOLS[k].share/TOOL_SPEED[o.tools[k]], 0)*JOB_WORK[o.shop]/permSpeed(w);
-const hasDragon = (w = S.world) => w === 'moon' ? S.dragonMoon : S.dragon;
+const hasDragon = (w = S.world) => S[WORLDS[w].dragon];
 const dragonUp = (w = S.world) => hasDragon(w) ? DRAGON_SPEED : 1;   // speeds up work and the wait between jobs
 const passive = (o = S, w = S.world) => o.workers*jobPay(o.shop, w)*workerPay(o)*permPay(w)*(1 + 4*goldChance(w))*dragonUp(w)/(workerSecs(o, w) + 2.4);
 // past nine workers, benches get teams and a job pays once for every worker on it
@@ -165,7 +165,7 @@ function pad(id, x, z, info, buy, stand = true){
   pads.push(p); return p;
 }
 const X = n => (n < 1000 ? +n.toFixed(2) : fmt(n)) + 'x';
-const price = (c, tier = 0) => Math.max(1, Math.round(c*W().cost*(S.world === 'moon' ? moonSlow(tier, S.mult) : 1)*Math.pow(.9, perm('deal'))*evIs('price')));   // what a list price comes to right now
+const price = (c, tier = 0) => Math.max(1, Math.round(c*W().cost*slowdown(tier, S.mult, S.world)*Math.pow(.9, perm('deal'))*evIs('price')));   // what a list price comes to right now
 const toolCost = (k, tier) => Math.round(TOOL_COST[tier]*TOOLS[k].cost);
 const toolsLeft = () => TOOL_IDS.filter(k => S.tools[k] <= S.shop);   // tools the next shop tier still waits for
 const bundleCost = () => toolsLeft().reduce((a,k) => { for (let t = S.tools[k]+1; t <= S.shop+1; t++) a += price(toolCost(k,t), t); return a; }, price(SHOPS[S.shop+1].cost, S.shop+1));
@@ -189,11 +189,14 @@ pad('shop', 1, 14.4, () => { const n = S.shop+1, s = SHOPS[n]; if (!s) return nu
   if (got.length){ paintTools(); refreshPads(); for (const k of got) upgradeFx(pads.find(q => q.id === k)); }
   S.shop++; playUpgrade();
 }, false);
-pad('dragon', 8.6, 14.4, () => S.shop < MAX_TIER || hasDragon() ? null : {t:'Steel dragon', sub:`All work here ${DRAGON_SPEED}x faster`, cost:DRAGON_COST}, () => { S[S.world === 'moon' ? 'dragonMoon' : 'dragon'] = true; build(S.world === 'moon' ? 'moondragon' : 'dragon', true); banner('You built it all', 'Steel dragon', `It lives in front of the shop. Your ${W().name} shop now works ${DRAGON_SPEED}x faster`); }, false);
+pad('dragon', 8.6, 14.4, () => S.shop < MAX_TIER || hasDragon() ? null : {t:'Steel dragon', sub:`All work here ${DRAGON_SPEED}x faster`, cost:DRAGON_COST}, () => { S[W().dragon] = true; build(W().dragonId, true); banner('You built it all', 'Steel dragon', `It lives in front of the shop. Your ${W().name} shop now works ${DRAGON_SPEED}x faster`); }, false);
 pad('market', -17, 15.4, () => hasStock() ? {t:'Stock exchange', sub:'Permanent upgrades', open:true} : null, openMarket);
-pad('moon', PADX + 6, PADZ, () => !hasStock() ? null : S.moon ? {t:`Fly to ${S.world === 'moon' ? 'Earth' : 'the Moon'}`, sub:'Your other shop keeps earning', open:true, word:'Go'} : {t:'Unlock the Moon', sub:'A second shop to build up', shares:MOON_COST}, () => S.moon ? travel() : buyMoon(), false);
+// two rocket pads, one for each of the other worlds
+const rocketPad = i => { const w = WORLD_IDS.filter(w => w !== S.world)[i], o = WORLDS[w]; if (!hasStock() || !isOpen(w) && w !== nextWorld()) return null;
+  return isOpen(w) ? {t:`Fly to ${o.the}`, sub:S.space ? 'Your other shops keep earning' : 'Your other shop keeps earning', open:true, word:'Go', to:w} : {t:`Unlock ${o.the}`, sub:w === 'moon' ? 'A second shop to build up' : 'A space station shop', shares:o.unlock, to:w}; };
+['moon','space'].forEach((id,i) => { const q = pad(id, PADX + 6 + i*6, PADZ, () => rocketPad(i), () => { const w = q.o.to; isOpen(w) ? travel(w) : buyWorld(w); }, false); });
 // painted floor areas keep the groups apart: [title, colour, x, z, width, depth, pad that must be showing]
-const ZONES = [['Tools','#2f7fb0',-13.1,6.2,17.6,6.6], ['Workers','#3f9a78',16.1,5.5,9,6.6], ['Shop upgrade','#c9782f',1,14.6,7.4,5.4,'shop'], ['Stock','#128a57',-17,14.8,5.4,5.8,'market'], ['Rocket','#5b4fc4',PADX+6,PADZ+.2,5.4,5.8,'moon']].map(([name,color,x,z,w,d,id]) => {
+const ZONES = [['Tools','#2f7fb0',-13.1,6.2,17.6,6.6], ['Workers','#3f9a78',16.1,5.5,9,6.6], ['Shop upgrade','#c9782f',1,14.6,7.4,5.4,'shop'], ['Stock','#128a57',-17,14.8,5.4,5.8,'market'], ['Rocket','#5b4fc4',PADX+6,PADZ+.2,5.4,5.8,'moon'], ['Rocket','#5b4fc4',PADX+12,PADZ+.2,5.4,5.8,'space']].map(([name,color,x,z,w,d,id]) => {
   const g = new THREE.Group(); g.position.set(x,0,z); scene.add(g);
   const t = drawTex(Math.round(w*56), Math.round(d*56), () => {}, null), c = t.image.getContext('2d'), W = t.image.width, H = t.image.height;
   const draw = () => { c.clearRect(0,0,W,H); c.globalAlpha = .55; c.fillStyle = color; c.beginPath(); c.roundRect(6,6,W-12,H-12,34); c.fill(); c.globalAlpha = 1; c.lineWidth = 8; c.strokeStyle = '#fff8e6'; c.stroke();
@@ -207,7 +210,7 @@ function refreshPads(){
     const o = p.o = p.info(); p.g.visible = !!o; if (!o) continue; if (o.cost && !o.bundle) o.cost = price(o.cost, o.tier);
     const can = o.open || (o.shares && S.stock >= o.shares) || (o.cost != null && S.coins >= o.cost), key = JSON.stringify(o) + can; if (key === p.key) continue; p.key = key;
     p.disc.material.color.set(o.full ? '#6b7683' : can ? '#35c26b' : '#e8622a'); p.disc.material.emissive.set(can ? '#0f7a38' : '#000000');
-    p.lab.set(g => { outlined(g, o.t, 256, 62, 54, '#ffffff'); if (o.full){ outlined(g, o.full, 256, 122, 40, '#c9d3df'); if (o.note) outlined(g, o.note, 256, 178, 38, '#ffd23f'); } else { outlined(g, o.sub, 256, 116, 38, '#ffffff'); outlined(g, o.open ? o.word || 'Open' : o.shares ? o.shares + ' Stock' : fmt(o.cost) + ' coins', 256, 196, 70, can ? '#7dffa6' : '#ffd23f'); } });
+    p.lab.set(g => { outlined(g, o.t, 256, 62, 54, '#ffffff'); if (o.full){ outlined(g, o.full, 256, 122, 40, '#c9d3df'); if (o.note) outlined(g, o.note, 256, 178, 38, '#ffd23f'); } else { outlined(g, o.sub, 256, 116, 38, '#ffffff'); outlined(g, o.open ? o.word || 'Open' : o.shares ? fmt(o.shares) + ' Stock' : fmt(o.cost) + ' coins', 256, 196, 70, can ? '#7dffa6' : '#ffd23f'); } });
     if (TOOLS[p.id]){ const t = S.tools[p.id]; if (p.tier !== t){ p.tier = t; p.show.clear(); buildTool(p.show, p.id, t); skinAll(p.show); } }
     else if (!p.show.children.length && p.id === 'hire'){ const m = makeMask('#2f9fd0'); m.position.y = .5; p.show.add(m); m.scale.setScalar(1.2); }
     else if (!p.show.children.length && p.id === 'market'){ [.4,.7,.55,1,1.35].forEach((h,i) => box(p.show,.2,h,.3,i === 2 ? '#e0425e' : '#35c26b',-.56+i*.28,h/2,0,.03)); }
@@ -246,7 +249,7 @@ function build(id, animate){
 }
 function unbuild(id){ const b = built[id]; if (!b) return; land.dirty = true; scene.remove(b.g); (b.solids || []).forEach(s => solids.splice(solids.indexOf(s),1)); delete built[id]; }
 function buildShop(animate){
-  const moon = S.world === 'moon', want = [...(moon ? MOON_PARTS : SHOP_PARTS)[S.shop], ...(hasDragon() ? [moon ? 'moondragon' : 'dragon'] : [])];
+  const want = [...PARTS[S.world][S.shop], ...(hasDragon() ? [W().dragonId] : [])];
   Object.keys(built).forEach(k => want.includes(k) || unbuild(k));
   want.forEach(k => build(k, animate)); floorG.scale.x = SIZE[S.shop].floor/44; openBays(animate); syncCrew(); refreshPads();
   if (!animate) dressUp(me, S.shop); jetButton(); skinWorld();
@@ -417,7 +420,7 @@ function stepCamera(dt){
     const d = tall ? 12.5 : 10; want.set(p.x, p.y + 2.1, p.z); camAt.lerp(want, 1 - Math.exp(-14*dt));
     want.set(camAt.x + Math.sin(yaw)*Math.cos(pitch)*d, camAt.y + Math.sin(pitch)*d, camAt.z + Math.cos(yaw)*Math.cos(pitch)*d); clipCam(camAt, want); from.lerp(want, e);
   }
-  show.shake = S.world === 'moon' ? 0 : show.shake*Math.exp(-3.2*dt); if (show.shake < .01) show.shake = 0;   // always dies away; the Moon never shakes
+  show.shake = S.world !== 'earth' ? 0 : show.shake*Math.exp(-3.2*dt); if (show.shake < .01) show.shake = 0;   // always dies away; only Earth shakes
   camera.position.copy(from); if (show.shake){ camera.position.x += Math.sin(T*71)*show.shake*.7; camera.position.y += Math.sin(T*89)*show.shake*.6; } camera.lookAt(camAt);
   const near2 = (x,y,z) => mode === 'title' ? 0 : Math.min(1, Math.max(0, (Math.hypot(x-from.x, y-from.y, z-from.z) - 5)/2));   // signs fade when close
   for (const q of pads) q.lab.material.opacity = near2(q.x, 3.5, q.z);
@@ -430,7 +433,7 @@ addEventListener('resize', resize);
 const arrow = new THREE.Group(); scene.add(arrow); { const m = mat('#ffd23f',{emissive:'#ff9500',emissiveIntensity:.8}); cyl(arrow,.55,0,.9,m,0,0,0,4); cyl(arrow,.2,.2,.7,m,0,.75,0,4); }
 function goal(){
   if (!S.jobs) return {at:[bays[0].x,bays[0].z], text:'Walk to a bench and start a job', p:0, y:4.9};
-  if (!S.moon && S.stock >= MOON_COST){ const q = pads.find(q => q.id === 'moon'); return {at:[q.x,q.z], y:4.6, p:1, text:'You can unlock the Moon at the rocket'}; }
+  { const w = nextWorld(); if (w && S.stock >= WORLDS[w].unlock){ const q = pads.find(q => q.id === 'moon' && q.o && q.o.shares || q.id === 'space'); return {at:[q.x,q.z], y:4.6, p:1, text:`You can unlock ${WORLDS[w].the} at the rocket`}; } }
   { const q = pads.find(q => q.id === 'shop'); if (q.o && q.o.bundle && S.coins >= q.o.cost) return {at:[q.x,q.z], y:4.6, p:1, text:'You can buy all tools and the shop at once'}; }
   let buyable = pads.filter(p => p.o && p.o.cost != null); const last = buyable.filter(p => p.id !== 'hire' && p.id !== 'train'); if (S.shop === MAX_TIER) buyable = last;   // nothing left but crew upgrades: no goal box
   if (!buyable.length) return {text:'', p:1};
@@ -442,7 +445,7 @@ let hudWait = 0, shown = 0, popEnd = 0;
 function stepHud(dt){
   shown += (S.coins - shown)*(1 - Math.exp(-10*dt)); if (Math.abs(S.coins-shown) < 1) shown = S.coins; $('cash').textContent = fmt(shown);
   const o = goal(); arrow.visible = mode === 'play' && !!o.at; if (o.at){ arrow.position.set(o.at[0], o.y + Math.sin(T*4)*.25, o.at[1]); arrow.rotation.y = T*2; }
-  hudWait -= dt; if (hudWait > 0) return; hudWait = .25; refreshPads(); showZones(); showRocket(); $('travel').hidden = !S.moon; $('travel').textContent = S.world === 'moon' ? 'To Earth' : 'To Moon'; $('other').hidden = !S.other; if (S.other) $('other').textContent = `${WORLDS[OTHER()].name} earns ${perSec(otherPassive())} a second`;
+  hudWait -= dt; if (hudWait > 0) return; hudWait = .25; refreshPads(); showZones(); showRocket(); drawTravel(); $('other').hidden = !S.moon; $('other').textContent = otherWorlds().map(w => `${WORLDS[w].name} earns ${perSec(passive(S.parked[w], w))} a second`).join('\n');
   $('rate').textContent = S.workers ? `Crew earns ${perSec(crewNow())} a second` : 'No crew yet'; $('goalText').textContent = o.text; $('goal').hidden = !o.text; $('goalBar').style.width = o.p*100 + '%';
   $('stockBtn').hidden = !hasStock(); $('stockNum').textContent = `${fmt(S.stock)} Stock`; $('stockNext').hidden = !megaAny(); $('stockNext').replaceChildren(`+${fmt(S.pending)} when you reset`, ...(S.shop === MAX_TIER ? [document.createElement('br'), `Next at ${fmtUp(nextHere())} coins`] : [])); $('stockBar').style.width = (S.shop === MAX_TIER ? Math.min(1, held()/nextShareAt())*100 : 0) + '%';
   $('goal').style.top = innerWidth < 760 && innerHeight > 480 ? $('money').offsetTop + $('money').offsetHeight + 8 + 'px' : '';
@@ -455,7 +458,7 @@ function popup(t){ const e = $('pop'); e.replaceChildren(...t.split('\n').flatMa
 function openMenu(){
   if (mode === 'job') leaveJob(); mode = 'menu'; letGo(); $('menu').hidden = false; $('restart').textContent = 'Erase saved game'; sure = false; const m = Math.max(1,Math.round(S.t/60));
   $('menuTitle').textContent = 'Paused'; drawReset();
-  $('menuText').textContent = `${S.moon ? WORLDS[S.world].name + ', ' : ''}${shopName(S.shop)}, tier ${S.shop} of ${MAX_TIER}. ${S.jobs} jobs done in ${m} ${m === 1 ? 'minute' : 'minutes'}.${S.mult > 1 ? ` Pay multiplier: ${X(S.mult)}.` : ''}${S.shop === MAX_TIER ? ` A reset pays you ${fmt(S.pending)} Stock and takes ${S.moon ? 'both shops' : 'you'} back to Rusty.${lostJets()}` : ''}`;
+  $('menuText').textContent = `${S.moon ? WORLDS[S.world].name + ', ' : ''}${shopName(S.shop)}, tier ${S.shop} of ${MAX_TIER}. ${S.jobs} jobs done in ${m} ${m === 1 ? 'minute' : 'minutes'}.${S.mult > 1 ? ` Pay multiplier: ${X(S.mult)}.` : ''}${S.shop === MAX_TIER ? ` A reset pays you ${fmt(S.pending)} Stock and takes ${S.moon ? allShops() : 'you'} back to Rusty.${lostJets()}` : ''}`;
 }
 function closeMenu(){ $('codes').hidden = $('menu').hidden = $('market').hidden = true; mode = 'play'; }
 let sure = false;
@@ -470,11 +473,13 @@ $('play').addEventListener('click', () => { if (!ready) return; audioOn(); $('ti
 const KEY = 'weldworks3'; let cloud = null, cloudBusy = false, cloudDirty = false, lastCloud = 0, ready = false;
 const good = d => d && d.v === 3 && d.tools && SHOPS[d.shop];
 const shopScore = d => d ? d.shop*1e4 + TOOL_IDS.reduce((a,k)=>a+d.tools[k],0)*100 + d.workers*10 + d.train : 0;
-const score = d => (d.stars + (d.resets||0))*1e6 + (d.moon?2e5:0) + (d.dragon?5e3:0) + (d.dragonMoon?5e3:0) + shopScore(d) + shopScore(d.other);
-function take(d){ S = {...START(), ...JSON.parse(JSON.stringify(d))}; S.stock = +S.stock || 0; S.pending = +S.pending || 0; S.earned = Math.max(+S.earned || 0, S.stock); S.perm = S.perm || {}; S.permMoon = S.permMoon || {}; S.jet = {...START().jet, ...S.jet}; S.peak = +S.peak || 0; if (d.mult == null) S.mult = Math.pow(2, S.stars);
+const score = d => (d.stars + (d.resets||0))*1e6 + (d.moon?2e5:0) + (d.space?4e5:0) + (d.dragon?5e3:0) + (d.dragonMoon?5e3:0) + (d.dragonSpace?5e3:0) + shopScore(d) + shopScore(d.other) + Object.values(d.parked || {}).reduce((a,o) => a + shopScore(o), 0);
+function take(d){ S = {...START(), ...JSON.parse(JSON.stringify(d))}; S.stock = +S.stock || 0; S.pending = +S.pending || 0; S.earned = Math.max(+S.earned || 0, S.stock); S.perm = S.perm || {}; S.permMoon = S.permMoon || {}; S.permSpace = S.permSpace || {}; if (!S.moon) S.space = false; S.jet = {...START().jet, ...S.jet}; S.peak = +S.peak || 0; if (d.mult == null) S.mult = Math.pow(2, S.stars);
   { const old = d.rate || .05, base = Math.pow(2, S.stars); if (old !== MULT_PER_SHARE && S.mult > base) S.mult = base + (S.mult - base)*MULT_PER_SHARE/old; S.rate = MULT_PER_SHARE; }   // a saved multiplier follows the pay per share
   S.workers = Math.min(S.workers, SHOPS[S.shop].workers);
-  S.other = S.moon ? {...freshShop(), ...(S.other || {})} : null; if (!S.moon || !WORLDS[S.world]) S.world = 'earth'; }
+  if (!WORLDS[S.world] || !isOpen(S.world)) S.world = 'earth';
+  const kept = S.parked || {}; if (S.other) kept[S.world === 'moon' ? 'earth' : 'moon'] = S.other; S.other = null;   // before Deep Space the one parked shop was called other
+  S.parked = {}; for (const w of otherWorlds()) S.parked[w] = {...freshShop(), ...(kept[w] || {})}; }
 function save(now){
   S.ts = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   cloudDirty = true; if (cloud && !cloudBusy && (now ? T - lastCloud > 3 : T - lastCloud > 20)) push();
@@ -490,8 +495,8 @@ async function openCloud(){
 }
 function away(){                                             // the crew keeps earning while the game is closed
   const s = S.ts ? (Date.now() - S.ts)/1000 : 0, paid = w => Math.min(7200*(1 + perm('night',w)), s)*(.5 + .1*perm('night',w));   // each shop has its own Night shift
-  const c = Math.floor(passive()*paid(S.world)), c2 = Math.floor(otherPassive()*paid(OTHER()));
-  if (s > 60 && c + c2 > 0){ S.coins += c; if (S.other) S.other.coins += c2; popup('While you were away\n' + (c2 ? `${W().name} made ${fmt(c)} coins\n${WORLDS[OTHER()].name} made ${fmt(c2)} coins` : `your crew made ${fmt(c)} coins`)); } S.ts = Date.now();
+  const made = [S.world, ...otherWorlds()].map(w => [w, shopAt(w), Math.floor(passive(shopAt(w), w)*paid(w))]).filter(m => m[2] > 0);
+  if (s > 60 && made.length){ for (const [,o,c] of made) o.coins += c; popup('While you were away\n' + (S.moon ? made.map(([w,,c]) => `${WORLDS[w].name} made ${fmt(c)} coins`).join('\n') : `your crew made ${fmt(made[0][2])} coins`)); } S.ts = Date.now();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); else { last = 0; if (mode !== 'title') away(); } });
 addEventListener('pagehide', () => save(true));
@@ -500,10 +505,10 @@ addEventListener('pagehide', () => save(true));
 let last = 0, saveWait = 2, slow = 16;
 function step(dt){
   T += dt; if (mode !== 'menu'){
-    if (mode !== 'title') { S.t += dt; boost = Math.max(0, boost - dt); if (S.other) S.other.coins += otherPassive()*dt; stepStock(); stepEvents(dt); }
+    if (mode !== 'title') { S.t += dt; boost = Math.max(0, boost - dt); for (const w in S.parked) S.parked[w].coins += passive(S.parked[w], w)*dt; stepStock(); stepEvents(dt); }
     stepTrip(dt); stepCrew(dt); stepPlayer(dt); if (mode === 'job') stepJob(dt); stepBays(dt); if (mode === 'play') stepPads(dt);
     for (const k in built){ const b = built[k]; if (b.grow < 1){ b.grow = Math.min(1, b.grow + dt*1.1); if (b.grow === 1) land.dirty = true; const g = b.grow; if (/lights/.test(k)){ b.g.position.y = 16*(1-g)*(1-g); continue; } b.g.scale.y = g < 1 ? g*(1 + Math.sin(g*Math.PI)*.35) : 1; } if (b.step) b.step(dt,T); }
-    stepSparks(dt); stepEffects(dt); stepShow(dt); stepCamera(dt);
+    if (S.world === 'space') stepSpace(dt); stepSparks(dt); stepEffects(dt); stepShow(dt); stepCamera(dt);
   }
   stepSound();
   if (mode !== 'title') stepHud(dt);

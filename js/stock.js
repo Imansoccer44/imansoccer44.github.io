@@ -11,7 +11,7 @@ const MULT_PER_SHARE = .02;                                     // every share e
 const nextMult = () => Math.pow(2, S.stars) + MULT_PER_SHARE*Math.floor(S.earned + S.pending);   // stars: resets made before Stock existed
 const canReset = () => megaAny() && nextMult() > S.mult + 1e-9;
 const fmtUp = n => { let k = n; for (let i = 0; i < 40 && n > 9999 && parseShort(fmt(k)) < n; i++) k *= 1.002; return fmt(n > 9999 ? k : Math.ceil(n)); };   // never shows less than is needed
-const parseShort = s => parseFloat(s.replace(/,/g,''))*({K:1e3,M:1e6,B:1e9,T:1e12,Qa:1e15,Qi:1e18}[s.replace(/[\d.,]/g,'')] || 1);
+const parseShort = s => parseFloat(s.replace(/,/g,''))*({K:1e3,M:1e6,B:1e9,T:1e12,Qa:1e15,Qi:1e18,Sx:1e21,Sp:1e24,Oc:1e27,No:1e30}[s.replace(/[\d.,]/g,'')] || 1);
 // Every upgrade in PERM can be bought forever; each level costs grow times the last.
 const dealPct = l => { const p = 100 - 100*Math.pow(.9,l); return +p.toFixed(p < 80 ? 0 : p < 99 ? 1 : 3); };
 const goldText = l => { const n = Math.floor(l/20), r = l*5 - n*100, m = 5 + 4*n;   // 20 levels make 5x certain, then 9x starts
@@ -24,19 +24,19 @@ const PERM = {
   gold:  {name:'Golden jobs',   cost:20, grow:3.5, text:l => goldText(l), next:l => goldText(l)},
   deal:  {name:'Bulk deals',    cost:40, grow:5,   text:l => `All coin prices ${dealPct(l)}% lower`, next:l => `${dealPct(l)}%`}
 };
-// Each world has its own levels, and they only change that world's shop. S.perm is Earth's, S.permMoon the Moon's.
-const permsOf = w => w === 'moon' ? S.permMoon : S.perm;
+// Each world has its own levels, and they only change that world's shop. S.perm is Earth's, then S.permMoon and S.permSpace.
+const permsOf = w => S[WORLDS[w].perm];
 const perm = (k, w = S.world) => permsOf(w)[k] || 0;
-const permCost = k => Math.round(PERM[k].cost*Math.pow(PERM[k].grow, perm(k)));
+const permCost = k => Math.round(W().stock*PERM[k].cost*Math.pow(PERM[k].grow, perm(k)));
 const permPay = (w = S.world) => S.mult*Math.pow(1.5, perm('brand',w))*batch(w);
 const handSpeed = (w = S.world) => Math.pow(1.15, perm('hands',w));
 const permSpeed = (w = S.world) => Math.min(4, handSpeed(w));                 // jobs on screen go up to 4x faster...
 const batch = (w = S.world) => handSpeed(w)/permSpeed(w);                      // ...and past that each job is a bigger batch
 const goldChance = (w = S.world) => .05*perm('gold',w);
 const stockMult = () => {                                        // each shop's Hot stock counts for the coins held in that shop
-  const all = held(), away = otherHeld(), m = w => 1 + .5*perm('market',w); return all > 0 ? (m(S.world)*(all-away) + m(OTHER())*away)/all : m(S.world);
+  const all = held(), m = w => 1 + .5*perm('market',w); return all > 0 ? [S.world, ...otherWorlds()].reduce((a,w) => a + m(w)*heldAt(w), 0)/all : m(S.world);
 };
-const hasStock = () => S.moon || S.shop === MAX_TIER || S.stock >= 1 || [S.perm, S.permMoon].some(p => Object.values(p).some(v => v > 0));
+const hasStock = () => S.moon || S.shop === MAX_TIER || S.stock >= 1 || [S.perm, S.permMoon, S.permSpace].some(p => Object.values(p).some(v => v > 0));
 
 function stepStock(){
   if (!megaAny()) return; const have = held();
@@ -53,18 +53,18 @@ function buyPerm(k){
 }
 const nextHere = () => nextShareAt() - otherHeld();              // the balance this shop needs for one more share
 function drawMarket(){
-  { const e = $('perm-moon'), [b,s] = e.querySelectorAll('b,span'), q = e.querySelector('button'); b.textContent = S.moon ? 'Moon shop' : 'Unlock the Moon'; e.className = 'moon';
-    s.textContent = S.moon ? `Yours forever. You are on ${S.world === 'moon' ? 'the Moon' : 'Earth'}` : 'A second shop. Jobs pay more, upgrades cost much more';
-    q.textContent = S.moon ? `Fly to ${S.world === 'moon' ? 'Earth' : 'the Moon'}` : `${MOON_COST} shares`; q.disabled = !S.moon && S.stock < MOON_COST; }
+  for (const w of ['moon','space']){ const o = WORLDS[w], e = $('perm-' + w), [b,s] = e.querySelectorAll('b,span'), q = e.querySelector('button'), on = isOpen(w), back = S.world === w; e.className = 'moon'; e.hidden = !on && w !== nextWorld();
+    b.textContent = on ? `${o.name} shop` : `Unlock ${o.the}`; s.textContent = on ? `Yours forever. You are ${W().on || (S.world === 'space' ? 'in ' : 'on ')}${W().the}` : w === 'moon' ? 'A second shop. Jobs pay more, upgrades cost much more' : 'A floating space station. Jobs pay more, upgrades cost far more';
+    q.textContent = on ? `Fly to ${back ? 'Earth' : o.the}` : `${fmt(o.unlock)} shares`; q.disabled = !on && S.stock < o.unlock; }
   $('marketInfo').textContent = `You have ${fmt(S.stock)} ${Math.floor(S.stock) === 1 ? 'share' : 'shares'} to spend. ` + (megaAny() ? `Your next reset pays ${fmt(S.pending)} more.` : 'At Mega Corp, saving coins builds up more for your next reset.') + (S.shop === MAX_TIER ? ` Reach ${fmtUp(nextHere())} coins to add one.` : '');
   for (const w in JET_COST){
-    const e = $('perm-jet-' + w), [b,s] = e.querySelectorAll('b,span'), q = e.querySelector('button'), on = w === 'moon' ? 'the Moon' : 'Earth', shut = w === 'moon' && !S.moon;
-    b.textContent = w === 'moon' ? 'Moon jet pack' : 'Jet pack'; s.textContent = shut ? 'Unlock the Moon first' : `Hold the jump button to fly on ${on}. Lasts until you reset`;
-    q.textContent = S.jet[w] ? 'Owned' : `${JET_COST[w]} shares`; q.disabled = S.jet[w] || shut || S.stock < JET_COST[w];
+    const o = WORLDS[w], e = $('perm-jet-' + w), [b,s] = e.querySelectorAll('b,span'), q = e.querySelector('button'), shut = !isOpen(w); e.hidden = shut && w !== nextWorld();
+    b.textContent = w === 'earth' ? 'Jet pack' : `${o.name} jet pack`; s.textContent = shut ? `Unlock ${o.the} first` : `Hold the jump button to fly ${w === 'space' ? 'in' : 'on'} ${o.the}. Lasts until you reset`;
+    q.textContent = S.jet[w] ? 'Owned' : `${fmt(JET_COST[w])} shares`; q.disabled = S.jet[w] || shut || S.stock < JET_COST[w];
   }
   { const e = $('perm-solid'), [b,s] = e.querySelectorAll('b,span'), q = e.querySelector('button'); e.className = 'solid'; b.textContent = 'Solid gold';
-    s.textContent = S.solid ? 'Yours forever, on Earth and the Moon' : 'Turns your tools, shop, dragons, crew and you to gold, on Earth and the Moon. Looks only, yours forever'; q.textContent = S.solid ? 'Owned' : `${fmt(SOLID_COST)} shares`; q.disabled = S.solid || S.stock < SOLID_COST; }
-  $('permHead').hidden = !S.moon; $('permHead').innerHTML = S.world === 'moon' ? '<b>Moon upgrades</b><span>These only help your Moon shop</span>' : '<b>Earth upgrades</b><span>These only help your Earth shop</span>';
+    s.textContent = S.solid ? 'Yours forever, in every world' : 'Turns your tools, shop, dragons, crew and you to gold, in every world. Looks only, yours forever'; q.textContent = S.solid ? 'Owned' : `${fmt(SOLID_COST)} shares`; q.disabled = S.solid || S.stock < SOLID_COST; }
+  $('permHead').hidden = !S.moon; $('permHead').innerHTML = `<b>${W().name} upgrades</b><span>These only help your ${W().name} shop</span>`;
   for (const k in PERM){
     const u = PERM[k], l = perm(k), c = permCost(k), e = $('perm-' + k), [b,s] = e.querySelectorAll('b,span'), q = e.querySelector('button');
     b.textContent = u.name + (l ? ` ${l}` : ''); s.textContent = l ? `${u.text(l)}, next ${u.next(l+1)}` : u.text(1);
@@ -72,28 +72,28 @@ function drawMarket(){
   }
 }
 function buyJet(w){
-  if (S.jet[w] || S.stock < JET_COST[w] || w === 'moon' && !S.moon) return; S.stock -= JET_COST[w]; S.jet[w] = true; dressUp(me, S.shop); jetButton(); chord([392,523,659,784,1046]); drawMarket(); permFx('jet-' + w); save(true);
+  if (S.jet[w] || S.stock < JET_COST[w] || !isOpen(w)) return; S.stock -= JET_COST[w]; S.jet[w] = true; dressUp(me, S.shop); jetButton(); chord([392,523,659,784,1046]); drawMarket(); permFx('jet-' + w); save(true);
 }
-const lostJets = () => { const n = S.jet.earth + S.jet.moon; return n ? ` You lose your jet pack${n > 1 ? 's' : ''} and have to buy ${n > 1 ? 'them' : 'it'} again.` : ''; };
+const lostJets = () => { const n = WORLD_IDS.filter(w => S.jet[w]).length; return n ? ` You lose your jet pack${n > 1 ? 's' : ''} and have to buy ${n > 1 ? 'them' : 'it'} again.` : ''; };
 function drawReset(){                                        // the same offer in the stock exchange and the pause menu
   const mega = megaAny(), ok = canReset(); resetSure = false;
   for (const b of [$('prestige'), $('marketReset')]){ b.disabled = !ok; b.textContent = ok ? `Reset for +${fmt(S.pending)} Stock` : mega ? 'Earn a share to reset' : 'Reset opens at Mega Corp'; if (ok){ const t = document.createElement('small'); t.textContent = `Pay multiplier ${X(S.mult)} to ${X(nextMult())}`; b.append(t); } }
   $('prestige').hidden = !mega;
-  $('resetInfo').textContent = `${megaAny() ? `A reset pays you ${fmt(S.pending)} Stock and changes your pay multiplier from ${X(S.mult)} to ${X(Math.max(S.mult, nextMult()))}. It` : `Pay multiplier now: ${X(S.mult)}. A reset`} takes ${S.moon ? 'both shops, with their' : 'your shop,'} tools, crew and coins back to Rusty. You keep your Stock${S.moon ? ', the Moon' : ''}${S.moon ? ',' : ''} and your permanent upgrades.${lostJets()} Each share adds ${MULT_PER_SHARE*100}% pay for good, even after you spend it.`;
+  $('resetInfo').textContent = `${megaAny() ? `A reset pays you ${fmt(S.pending)} Stock and changes your pay multiplier from ${X(S.mult)} to ${X(Math.max(S.mult, nextMult()))}. It` : `Pay multiplier now: ${X(S.mult)}. A reset`} takes ${S.moon ? allShops() + ', with their' : 'your shop,'} tools, crew and coins back to Rusty. You keep your Stock${S.moon ? ', the Moon' : ''}${S.space ? ', Deep Space' : ''}${S.moon ? ',' : ''} and your permanent upgrades.${lostJets()} Each share adds ${MULT_PER_SHARE*100}% pay for good, even after you spend it.`;
 }
 let resetSure = false;
 function askReset(e){
   if (!canReset()) return; if (!resetSure){ resetSure = true; e.currentTarget.textContent = 'Tap again to reset'; return; }
-  const n = START(); for (const k of ['moon','solid','stock','earned','perm','permMoon','ipo','stars','jobs','t']) n[k] = S[k]; n.mult = nextMult(); const got = S.pending; n.stock += got; n.earned += got; n.resets = S.resets + 1; S = n; if (S.moon) S.other = freshShop();
+  const n = START(); for (const k of ['moon','space','solid','stock','earned','perm','permMoon','permSpace','ipo','stars','jobs','t']) n[k] = S[k]; n.mult = nextMult(); const got = S.pending; n.stock += got; n.earned += got; n.resets = S.resets + 1; S = n; for (const w of otherWorlds()) S.parked[w] = freshShop();
   resetAll(); shown = 0; boost = 0; save(true); closeMenu(); flashScreen(); showG.visible = true; show.tail = 3; burst(3,3,3,220,12,'#35c26b'); burst(3,4,3,120,8,'#ffd23f'); chord([262,392,523,784,1046]); popup(`+${fmt(got)} Stock\nEvery job now pays ${X(S.mult)}`);
 }
 function openMarket(){ if (mode !== 'play') return; mode = 'menu'; letGo(); drawMarket(); drawReset(); $('market').hidden = false; }
 const el = id => document.getElementById(id);                    // $ comes later, in game.js
-el('perms').innerHTML = ['moon', 'jet-earth', 'jet-moon', 'head', ...Object.keys(PERM), 'solid'].map(k => k === 'head' ? '<li id="permHead" hidden></li>' : `<li id="perm-${k}"><div><b></b><span></span></div><button></button></li>`).join('');
+el('perms').innerHTML = ['moon', 'space', 'jet-earth', 'jet-moon', 'jet-space', 'head', ...Object.keys(PERM), 'solid'].map(k => k === 'head' ? '<li id="permHead" hidden></li>' : `<li id="perm-${k}"><div><b></b><span></span></div><button></button></li>`).join('');
 for (const k in PERM) el('perm-' + k).querySelector('button').addEventListener('click', () => buyPerm(k));
-el('perm-moon').querySelector('button').addEventListener('click', () => { if (!S.moon) return buyMoon(); closeMenu(); travel(); });
+for (const w of ['moon','space']) el('perm-' + w).querySelector('button').addEventListener('click', () => { if (!isOpen(w)) return buyWorld(w); closeMenu(); travel(S.world === w ? 'earth' : w); });
 el('perm-solid').querySelector('button').addEventListener('click', () => buySolid());
 for (const w in JET_COST) el('perm-jet-' + w).querySelector('button').addEventListener('click', () => buyJet(w));
-el('travel').addEventListener('click', () => travel());
+for (const id of ['travel','travel2']) el(id).addEventListener('click', e => travel(e.currentTarget.dataset.to));
 el('stockBtn').addEventListener('click', openMarket); for (const i of ['prestige','marketReset']) el(i).addEventListener('click', e => askReset(e));
 el('marketClose').addEventListener('click', () => closeMenu());

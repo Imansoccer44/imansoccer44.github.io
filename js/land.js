@@ -5,7 +5,7 @@ const downRay = new THREE.Raycaster(), BELOW = new THREE.Vector3(0,-1,0), rayAt 
 const FEET = [[0,0],[.32,0],[-.32,0],[0,.32],[0,-.32]];
 function findSurfaces(){
   land.dirty = false; land.list = []; scene.updateMatrixWorld();
-  const skip = new Set([me.g, showG, arrow, trophy, sky, rain, moonYard.earth, ...crew.map(c => c.g), ...pads.map(p => p.show), ...hoops.map(h => h.r), ...beams.map(b => b.m), ...bays.filter(b => b.job).map(b => b.job.model.g), ...leaving.map(l => l.m.g)]);
+  const skip = new Set([me.g, showG, arrow, trophy, sky, rain, moonYard.earth, ...spaceYard.far, ...crew.map(c => c.g), ...pads.map(p => p.show), ...hoops.map(h => h.r), ...beams.map(b => b.m), ...bays.filter(b => b.job).map(b => b.job.model.g), ...leaving.map(l => l.m.g)]);
   const moving = new Set([rocket, ...Object.values(built).filter(b => b.step || b.grow < 1).map(b => b.g)]);
   const walk = (o, moves) => {
     if (!o.visible || skip.has(o)) return; moves = moves || moving.has(o);

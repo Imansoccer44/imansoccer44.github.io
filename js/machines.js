@@ -104,18 +104,18 @@ const builders = {
   garage2:(g,z) => shed(g,z,'#e2bb84','#c79c64','#7a5a38','#8a98a8'),
   moonhut:(g,z) => shed(g,z,'#aeb6c0','#8b95a1','#5d6e80','#7c8794'),
   moonhut2:(g,z) => shed(g,z,'#e6ebf0','#c3ccd6','#e8622a','#46a7d8'),
-  walls(g, z, pal = ['#c8603f','#e27d55','#b95537']){              // each tier is wider, taller and deeper, with more rows of windows
+  walls(g, z, pal = ['#c8603f','#e27d55','#b95537'], trim = '#fff1d6', pane = ['#a9e0f2','#ffcf87',.35]){              // each tier is wider, taller and deeper, with more rows of windows
     const {w,h,back,front} = z, x0 = w/2, d = front-back, mid = (front+back)/2, out = [];
     const corr = drawTex(64,64,(c)=>{ const r = c.createLinearGradient(0,0,64,0); pal.forEach((p,i) => r.addColorStop(i/2,p)); c.fillStyle = r; c.fillRect(0,0,64,64); },[Math.round(w),1]);
     const m = new THREE.MeshStandardMaterial({map:corr,roughness:.6}), side = m.clone(); side.map = corr.clone(); side.map.repeat.set(Math.round(d),1);
     box(g,w,h,.3,m,0,h/2,back); out.push(solid(0,back,w,.4,h+.32,{wall:1}));
     box(g,.7,h+1,.7,'#39424e',-x0,(h+1)/2,back);                  // the left side stays open, it is the way to the scrap climb
-    for (const s of [1]){ box(g,.3,h,d,side,s*x0,h/2,mid); out.push(solid(s*x0,mid,.4,d,h+.32,{wall:1})); box(g,.5,.35,d+.4,'#fff1d6',s*x0,h+.15,mid); box(g,.7,h+1,.7,'#39424e',s*x0,(h+1)/2,front); }
-    box(g,w+.4,.35,.5,'#fff1d6',0,h+.15,back);
-    const glass = mat('#a9e0f2',{emissive:'#ffcf87',emissiveIntensity:.35,roughness:.1});
+    for (const s of [1]){ box(g,.3,h,d,side,s*x0,h/2,mid); out.push(solid(s*x0,mid,.4,d,h+.32,{wall:1})); box(g,.5,.35,d+.4,trim,s*x0,h+.15,mid); box(g,.7,h+1,.7,'#39424e',s*x0,(h+1)/2,front); }
+    box(g,w+.4,.35,.5,trim,0,h+.15,back);
+    const glass = mat(pane[0],{emissive:pane[1],emissiveIntensity:pane[2],roughness:.1});
     for (let y = 3.9; y < h-.9; y += 2.6){
-      for (let x = -Math.floor((x0-3)/8)*8; x <= x0-3; x += 8){ box(g,4,1.6,.12,glass,x,y,back+.2,0,false); box(g,4.3,.16,.2,'#fff1d6',x,y-.9,back+.2); box(g,.12,1.6,.2,'#fff1d6',x,y,back+.2); }
-      if (h > 7) for (const s of [1]) for (let q = back+3.5; q < front-2.5; q += 6){ box(g,.12,1.6,3.2,glass,s*(x0-.2),y,q,0,false); box(g,.2,.16,3.5,'#fff1d6',s*(x0-.2),y-.9,q); }
+      for (let x = -Math.floor((x0-3)/8)*8; x <= x0-3; x += 8){ box(g,4,1.6,.12,glass,x,y,back+.2,0,false); box(g,4.3,.16,.2,trim,x,y-.9,back+.2); box(g,.12,1.6,.2,trim,x,y,back+.2); }
+      if (h > 7) for (const s of [1]) for (let q = back+3.5; q < front-2.5; q += 6){ box(g,.12,1.6,3.2,glass,s*(x0-.2),y,q,0,false); box(g,.2,.16,3.5,trim,s*(x0-.2),y-.9,q); }
     }
     { const k = h > 9 ? 4.4 : 3; box(g,w,.22,k,'#5d6e80',0,h+.4,back+k/2); for (let x = -x0+2; x < x0; x += 4) box(g,.2,.5,k,'#39424e',x,h+.05,back+k/2); }   // roof over the back
     return {solids:out};
@@ -181,4 +181,6 @@ const builders = {
 };
 // an id with @ is rebuilt at every tier, so it grows with the shop
 const SHOP_PARTS = {1:['garage@1'], 2:['garage2@2'], 3:['walls@3'], 4:['walls@4','lights'], 5:['walls@5','lights','crane@5'], 6:['walls@6','lights','crane@6','mega','arms'], 7:['walls@7','lights','crane@7','mega','arms','tower']};
+const SPACE_PARTS = {1:['spacehut@1'], 2:['spacehut2@2'], 3:['spacewalls@3'], 4:['spacewalls@4','spacelights'], 5:['spacewalls@5','spacelights','crane@5'], 6:['spacewalls@6','spacelights','crane@6','reactors','arms'], 7:['spacewalls@7','spacelights','crane@7','reactors','arms','spacetower']};
 const MOON_PARTS = {1:['moonhut@1'], 2:['moonhut2@2'], 3:['moonwalls@3'], 4:['moonwalls@4','moonlights'], 5:['moonwalls@5','moonlights','crane@5'], 6:['moonwalls@6','moonlights','crane@6','silos','arms'], 7:['moonwalls@7','moonlights','crane@7','silos','arms','moontower']};
+const PARTS = {earth:SHOP_PARTS, moon:MOON_PARTS, space:SPACE_PARTS};

@@ -1,4 +1,4 @@
-// The Moon: a second shop with its own coins, tools and crew. This file holds the
+// The Moon and moving between worlds: a second shop with its own coins, tools and crew. This file holds the
 // scenery, the rocket that carries you between the shops, and the switch itself.
 const moonYard = new THREE.Group(), moonSolids = []; moonYard.visible = false; scene.add(moonYard);
 const PADX = -35, PADZ = 26;                                      // where the rocket stands, on both worlds
@@ -54,44 +54,56 @@ function showRocket(){
 
 // ---- which world is on screen
 const W = () => WORLDS[S.world];
-const OTHER = () => S.world === 'moon' ? 'earth' : 'moon';
+const isOpen = w => w === 'earth' || !!S[w];                      // S.moon and S.space say what is unlocked
+const nextWorld = () => WORLD_IDS.find(w => !isOpen(w));
+const otherWorlds = () => WORLD_IDS.filter(w => w !== S.world && isOpen(w));   // unlocked worlds you are not in
+const allShops = () => S.space ? 'all three shops' : 'both shops';
 let painted = 'earth';
+const LOOK = {                                                   // sky, fog and light of each world
+  earth:{fog:0xf3cfa8, sun:0xffe0b0, hemi:0xcfe6ff, low:0xb89a7c},
+  moon:{back:'#05070d', fog:0x2b2e38, sun:0xffffff, hemi:0xb9c8e6, low:0x6d7079},
+  space:{back:'#04050f', fog:0x141a3a, sun:0xe6efff, hemi:0xa9b8ff, low:0x3d4a7a}
+};
 function paintWorld(){
-  const m = S.world === 'moon'; helmets(); if (painted === S.world) return; painted = S.world;
-  yard.visible = sky.visible = !m; moonYard.visible = m; scene.background = m ? new THREE.Color('#05070d') : null;
-  const [out,inn] = m ? [yardSolids,moonSolids] : [moonSolids,yardSolids]; for (const s of out){ const i = solids.indexOf(s); if (i >= 0) solids.splice(i,1); } solids.push(...inn);
-  DRY.set(m ? 0x2b2e38 : 0xf3cfa8); sun.color.set(m ? 0xffffff : 0xffe0b0); hemi.color.set(m ? 0xb9c8e6 : 0xcfe6ff); hemi.groundColor.set(m ? 0x6d7079 : 0xb89a7c); ev.wet = ev.gale = 0;
+  helmets(); if (painted === S.world) return; const lists = {earth:yardSolids, moon:moonSolids, space:spaceSolids}, l = LOOK[S.world];
+  for (const s of lists[painted]){ const i = solids.indexOf(s); if (i >= 0) solids.splice(i,1); } solids.push(...lists[S.world]); painted = S.world;
+  yard.visible = sky.visible = S.world === 'earth'; moonYard.visible = S.world === 'moon'; spaceYard.visible = S.world === 'space'; spaceFloor(S.world === 'space'); scene.background = l.back ? new THREE.Color(l.back) : null;
+  DRY.set(l.fog); sun.color.set(l.sun); hemi.color.set(l.hemi); hemi.groundColor.set(l.low); ev.wet = ev.gale = 0;
 }
-function helmets(){ for (const p of [me, ...crew]) p.bubble.visible = S.world === 'moon'; }
+function helmets(){ for (const p of [me, ...crew]) p.bubble.visible = S.world !== 'earth'; }
 const SHOP_KEYS = ['coins','shop','tools','workers','train'];     // what each shop keeps for itself
 const freshShop = () => { const n = START(); return Object.fromEntries(SHOP_KEYS.map(k => [k,n[k]])); };
-function switchShop(){                                            // park this shop, bring out the other one
-  const o = S.other || freshShop(), here = Object.fromEntries(SHOP_KEYS.map(k => [k,S[k]]));
-  Object.assign(S, o); S.other = here; S.world = OTHER(); resetAll(); shown = S.coins; save(true);
+function switchShop(to){                                          // park this shop, bring out another one
+  const o = S.parked[to] || freshShop(); S.parked[S.world] = Object.fromEntries(SHOP_KEYS.map(k => [k,S[k]])); delete S.parked[to];
+  Object.assign(S, o); S.world = to; resetAll(); shown = S.coins; save(true);
 }
-const otherPassive = () => S.other ? passive(S.other, OTHER()) : 0;   // the crew you left behind keeps working
-const megaAny = () => S.shop === MAX_TIER || !!S.other && S.other.shop === MAX_TIER;
-const otherHeld = () => S.other && S.other.shop === MAX_TIER ? S.other.coins : 0;
-const held = () => (S.shop === MAX_TIER ? S.coins : 0) + otherHeld();   // coins that count toward Stock
+const shopAt = w => w === S.world ? S : S.parked[w];              // the crews you left behind keep working
+const megaAny = () => S.shop === MAX_TIER || Object.values(S.parked).some(o => o.shop === MAX_TIER);
+const heldAt = w => { const o = shopAt(w); return o && o.shop === MAX_TIER ? o.coins : 0; };
+const otherHeld = () => otherWorlds().reduce((a,w) => a + heldAt(w), 0);
+const held = () => heldAt(S.world) + otherHeld();                 // coins that count toward Stock
+function drawTravel(){                                           // one button for each other world you own
+  const to = otherWorlds(); document.body.classList.toggle('three', to.length > 1); ['travel','travel2'].forEach((id,i) => { const b = $(id), w = to[i]; b.hidden = !w; if (w){ b.dataset.to = w; b.textContent = `To ${WORLDS[w].name}`; } });
+}
 
-// ---- buying the Moon and flying there
-function buyMoon(){
-  if (S.moon || S.stock < MOON_COST) return; S.stock -= MOON_COST; S.moon = true; S.other = freshShop(); save(true);
-  if (mode === 'menu') closeMenu(); chord([392,523,659,784,1046,1318],.09); travel();
+// ---- buying a world and flying there
+function buyWorld(w){
+  if (isOpen(w) || w !== nextWorld() || S.stock < WORLDS[w].unlock) return; S.stock -= WORLDS[w].unlock; S[w] = true; S.parked[w] = freshShop(); save(true);
+  if (mode === 'menu') closeMenu(); chord([392,523,659,784,1046,1318],.09); travel(w);
 }
 let trip = null; const UP = CALM ? .5 : 2.3, DOWN = CALM ? .4 : 1.9;
-function travel(){
-  if (mode !== 'play' || !S.moon) return; mode = 'fly'; letGo(); vx = vy = vz = 0; trip = {t:0, over:false}; me.g.visible = false; document.body.classList.add('fly');
+function travel(to){
+  if (mode !== 'play' || to === S.world || !WORLDS[to] || !isOpen(to)) return; mode = 'fly'; letGo(); vx = vy = vz = 0; trip = {t:0, over:false, to}; me.g.visible = false; document.body.classList.add('fly');
   if (!CALM){ tone(55,2.2,'sawtooth',.3,3); if (snd.ctx && snd.on) puff(380,2.4,.8,snd.out,0,'lowpass'); }
 }
 function stepTrip(dt){
   if (!trip) return; const f = $('fade'); trip.t += dt; let t = trip.t, y = 0;
   if (!trip.over){
     y = CALM ? 0 : Math.pow(Math.max(0,t-.5),2)*8; f.style.opacity = Math.max(0, Math.min(1,(t-UP+.5)/.45));
-    if (t >= UP){ trip.over = true; trip.t = 0; switchShop(); me.g.visible = false; }
+    if (t >= UP){ trip.over = true; trip.t = 0; switchShop(trip.to); me.g.visible = false; }
   } else {
     y = CALM ? 0 : Math.pow(Math.max(0,1-t/(DOWN-.2)),2)*26; f.style.opacity = Math.max(0, 1 - t/.4);
-    if (t >= DOWN){ trip = null; y = 0; f.style.opacity = 0; me.g.visible = true; mode = 'play'; yaw = 0; pitch = .42; lastLook = T; document.body.classList.remove('fly'); popup(S.world === 'moon' ? (S.jobs && S.shop === 1 && !S.workers && !S.coins ? 'Welcome to the Moon\nA rusty shop is waiting' : 'Moon shop') : 'Earth shop'); chord([523,784]); }
+    if (t >= DOWN){ trip = null; y = 0; f.style.opacity = 0; me.g.visible = true; mode = 'play'; yaw = 0; pitch = .42; lastLook = T; document.body.classList.remove('fly'); popup(S.world !== 'earth' && S.shop === 1 && !S.workers && !S.coins ? `Welcome to ${W().the}\nA rusty shop is waiting` : `${W().name} shop`); chord([523,784]); }
   }
   rocket.position.y = y; if (!CALM && (y > .05 || !trip || !trip.over && trip.t > .15)) for (let i = 0; i < 4; i++) spark(PADX+(Math.random()-.5), y+.5, PADZ+(Math.random()-.5), 3, ['#ff7a1a','#ffd23f','#dfe7ee'][i%3], {v:2.4,y:-7,g:2,life:.7});
 }
@@ -101,7 +113,7 @@ function tripCamera(dt){
 // ---- meteor shower: falling rocks, then two tools drop a tier (see events.js)
 const meteors = [];
 function stepMeteors(dt){
-  if (ev.id === 'meteor' && Math.random() < dt*4){ const p = me.g.position; meteors.push({x:p.x+(Math.random()-.5)*34+9, y:24, z:p.z-4+(Math.random()-.5)*26}); }
+  if ((ev.id === 'meteor' || ev.id === 'debris') && Math.random() < dt*4){ const p = me.g.position; meteors.push({x:p.x+(Math.random()-.5)*34+9, y:24, z:p.z-4+(Math.random()-.5)*26}); }
   for (let i = meteors.length-1; i >= 0; i--){ const m = meteors[i]; m.y -= dt*22; m.x -= dt*8; spark(m.x,m.y,m.z,5,Math.random() < .5 ? '#ff7a1a' : '#ffd23f',{v:.7,g:0,life:.5});
     if (m.y < .3){ spark(m.x,.4,m.z,26,'#ffb45c',{v:5,y:3,life:.7}); if (snd.ctx && snd.on) puff(160,.5,.35,snd.out,0,'lowpass'); meteors.splice(i,1); } }
 }

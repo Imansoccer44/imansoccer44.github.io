@@ -80,10 +80,11 @@ body.show #banner{display:block;animation:banner 3.6s ease-out both}
 @keyframes banner{0%{opacity:0;transform:scale(.4)}8%{opacity:1;transform:scale(1.06)}13%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
 @media(prefers-reduced-motion:reduce){#pop.on{animation-timing-function:steps(4)}}
 
-#travel{min-height:38px!important;position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(60px + env(safe-area-inset-top));background:#5b4fc4!important;box-shadow:0 4px 0 #362d85!important}
-#money #other{font-size:14px;color:#cfd6ff}
+#trips{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(60px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#trips button{min-height:38px!important;background:#5b4fc4!important;box-shadow:0 4px 0 #362d85!important}
+#money #other{white-space:pre-line;font-size:14px;color:#cfd6ff}
 #fade{position:fixed;inset:0;background:#05070d;opacity:0;pointer-events:none}
-body.fly #hud,body.welding #travel{visibility:hidden}
+body.fly #hud,body.welding #trips{visibility:hidden}
 #perms li.moon button{background:#5b4fc4;box-shadow:0 4px 0 #362d85}
 #perms li.solid{background:#4a3410;margin-top:14px;box-shadow:inset 0 0 0 2px #f5b21a}#perms li.solid b{color:#ffd75e}#perms li.solid button:not(:disabled){background:#f5b21a;color:#2b1c02;box-shadow:0 4px 0 #9a6606}
 #perms li.won{animation:won .8s ease-out}
@@ -96,3 +97,5 @@ body.fly #hud,body.welding #travel{visibility:hidden}
 .screen textarea{display:block;width:min(300px,100%);margin:0 auto 12px;padding:10px 12px;border:2px solid #4a5f82;border-radius:12px;background:#0d1522;color:#dfe9f7;font:600 16px/1.35 ui-monospace,Menlo,monospace;resize:none;touch-action:auto;-webkit-user-select:text;user-select:text;word-break:break-all}
 #codes{background:#0d1522ea;align-content:safe center}
 #prestige small,#marketReset small{display:block;margin-top:5px;font:900 16px/1.2 Nunito,system-ui,sans-serif}
+
+@media (max-width:760px) and (min-height:481px){body.three #money #stockBtn{margin-top:36px}}
