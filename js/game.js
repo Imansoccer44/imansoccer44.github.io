@@ -175,9 +175,9 @@ TOOL_IDS.forEach((k,i) => pad(k, -19.4 + i*4.2, 7, () => {
   return {t:`${TIER_NAME[n]} ${TOOLS[k].name.toLowerCase()}`, sub:`${TOOLS[k].step} speed ${X(TOOL_SPEED[t])} to ${X(TOOL_SPEED[n])}`, cost:toolCost(k,n), tier:n};
 }, () => { S.tools[k]++; paintTools(); popup(`${TIER_NAME[S.tools[k]]} ${TOOLS[k].name.toLowerCase()}\nfor you and your crew`); }));
 pad('hire', 14, 6.3, () => S.workers >= SHOPS[S.shop].workers ? {t:'Hire a worker', full:`More room: ${shopName(S.shop+1)}`} :
-  {t:'Hire a worker', sub:SHOPS[S.shop].workers === Infinity ? `You have ${fmt(S.workers)}, no limit` : `${S.workers} of ${SHOPS[S.shop].workers}, does jobs alone`, cost:hireCost(S.workers), tier:S.shop+1}, () => { S.workers++; syncCrew(); retag(); popup(S.workers > TEAMS ? `Worker ${fmt(S.workers)} hired\nBigger teams, bigger pay` : 'New worker hired\nThey earn while you walk'); });
+  {t:'Hire a worker', sub:SHOPS[S.shop].workers === Infinity ? `You have ${fmt(S.workers)}, no limit` : `${S.workers} of ${SHOPS[S.shop].workers}, does jobs alone`, cost:hireCost(S.workers), tier:S.shop+1}, (n = 1) => { S.workers += n; syncCrew(); retag(); popup(n > 1 ? `${fmt(n)} workers hired\nYou have ${fmt(S.workers)} now` : S.workers > TEAMS ? `Worker ${fmt(S.workers)} hired\nBigger teams, bigger pay` : 'New worker hired\nThey earn while you walk'); });
 pad('train', 18.2, 6.3, () => S.shop < MAX_TIER && S.train >= S.shop*TRAIN_PER_SHOP ? {t:'Train the crew', full:`More at: ${shopName(S.shop+1)}`} :
-  {t:'Train the crew', sub:`Quality ${S.train+1}: ${X(1+TRAIN_GAIN*(S.train+1))} pay a job`, cost:TRAIN_COST(S.train), tier:S.shop+1}, () => { S.train++; retag(); popup(`Work quality ${S.train}\nWorkers earn ${X(workerPay())} a job`); });
+  {t:'Train the crew', sub:`Quality ${S.train+1}: ${X(1+TRAIN_GAIN*(S.train+1))} pay a job`, cost:TRAIN_COST(S.train), tier:S.shop+1}, (n = 1) => { S.train += n; retag(); popup(`${n > 1 ? `${fmt(n)} levels trained` : `Work quality ${fmt(S.train)}`}\nWorkers earn ${X(workerPay())} a job`); });
 pad('shop', 1, 14.4, () => { const n = S.shop+1, s = SHOPS[n]; if (!s) return null;
   if (toolsReady() < NEED){                                   // with enough coins, one purchase covers the missing tools and the shop
     const c = bundleCost(), left = toolsLeft().length;
@@ -215,6 +215,14 @@ function refreshPads(){
   }
 }
 function showZones(){ for (const z of ZONES) if (z.id) z.g.visible = pads.find(p => p.id === z.id).g.visible; }
+// Staying on the hire or train pad buys in bigger and bigger jumps: 1, 1, 1, 2, 4, 8 and so on, as far as the coins reach.
+const LEVELS = {hire:{at:() => S.workers, cost:hireCost, max:() => SHOPS[S.shop].workers}, train:{at:() => S.train, cost:TRAIN_COST, max:() => S.shop < MAX_TIER ? S.shop*TRAIN_PER_SHOP : Infinity}};
+function jump(q){
+  const l = LEVELS[q.id], first = q.o.cost; if (!l) return {n:1, cost:first};
+  const from = l.at(), most = Math.min(q.run < 3 ? 1 : Math.pow(2, Math.min(20, q.run - 2)), l.max() - from); let n = 1, sum = first;
+  while (n < most){ const c = price(l.cost(from + n), q.o.tier); if (sum + c > S.coins) break; sum += c; n++; }
+  return {n, cost:sum};
+}
 function stepPads(dt){
   const p = me.g.position;
   for (const q of pads){
@@ -222,10 +230,10 @@ function stepPads(dt){
     q.disc.position.y = on ? .14 : .2; q.show.rotation.y += dt*.8;
     if (!on){ q.hold = .8; q.run = 0; continue; }
     q.hold += dt;
-    if (q.hold < (q.run > 6 ? .15 : q.run > 2 ? .4 : 1)) continue;   // speeds up while you stay on
+    if (q.hold < (q.run > 2 ? .4 : 1)) continue;   // speeds up while you stay on
     if (q.o.open || q.o.shares && S.stock >= q.o.shares){ q.hold = -1e9; q.buy(); return; }
     q.hold = 0;                                              // stay on the pad to buy again
-    if (q.o.cost != null && S.coins >= q.o.cost){ S.coins -= q.o.cost; q.run++; q.buy(); spark(q.x,.6,q.z,40,'#ffd23f',{v:5,y:4,life:.9}); chord([392,523,659,784]); refreshPads(); upgradeFx(q); save(true); }
+    if (q.o.cost != null && S.coins >= q.o.cost){ const j = jump(q); S.coins -= j.cost; q.run++; q.buy(j.n); spark(q.x,.6,q.z,40,'#ffd23f',{v:5,y:4,life:.9}); chord([392,523,659,784]); refreshPads(); upgradeFx(q); save(true); }
     else if (q.run = 0, !q.denied || T - q.denied > 2.5){ q.denied = T; tone(170,.16,'square',.1,.7); popup(q.o.full || (q.o.shares ? `You need ${fmt(Math.ceil(q.o.shares - S.stock))} more Stock` : '') || `You need ${fmt(Math.ceil(q.o.cost - S.coins))} more coins`); }
   }
 }

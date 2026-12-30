@@ -121,12 +121,13 @@ const builders = {
     return {solids:out};
   },
   lights(g, z, sign = 'WELD WORKS'){
-    for (const s of [-1,1]){ box(g,.7,7.4,.7,'#39424e',s*21,3.7,17,.06); }
-    box(g,42.6,.5,.7,'#39424e',0,7.4,17); box(g,15,2.7,.5,'#1f2b3d',0,9,17,.1);
+    const U = 5;                                                 // high enough that the camera behind you never has it in the way
+    for (const s of [-1,1]){ box(g,.7,7.4+U,.7,'#39424e',s*21,3.7+U/2,17,.06); }
+    box(g,42.6,.5,.7,'#39424e',0,7.4+U,17); box(g,15,2.7,.5,'#1f2b3d',0,9+U,17,.1);
     const t = drawTex(1024,180,(c,w,h)=>{ c.fillStyle='#1f2b3d'; c.fillRect(0,0,w,h); c.textAlign='center'; c.font='150px "Lilita One",system-ui'; c.shadowColor='#ff7a1a'; c.shadowBlur=26; c.fillStyle='#ffd98a'; c.fillText(sign,w/2,142,w-40); });
-    for (const s of [1,-1]){ const q = new THREE.Mesh(new THREE.PlaneGeometry(14.4,2.5), new THREE.MeshBasicMaterial({map:t,toneMapped:false})); q.position.set(0,9,17+s*.28); if (s<0) q.rotation.y = Math.PI; g.add(q); }
-    const bulbs = []; for (let i = 0; i < 14; i++) bulbs.push(box(g,.3,.3,.3,mat(i%2?'#ffd23f':'#ff7a1a',{emissive:i%2?'#ffd23f':'#ff7a1a',emissiveIntensity:2}),-19.5+i*3,7.05,17.1,0,false));
-    return {step:(dt,t)=>bulbs.forEach((b,i)=>b.visible=(Math.floor(t*2)+i)%3!==0), solids:[solid(-21,17,.7,.7,7),solid(21,17,.7,.7,7),solid(0,17,15,.5,2.7,{y:7.65})]};
+    for (const s of [1,-1]){ const q = new THREE.Mesh(new THREE.PlaneGeometry(14.4,2.5), new THREE.MeshBasicMaterial({map:t,toneMapped:false})); q.position.set(0,9+U,17+s*.28); if (s<0) q.rotation.y = Math.PI; g.add(q); }
+    const bulbs = []; for (let i = 0; i < 14; i++) bulbs.push(box(g,.3,.3,.3,mat(i%2?'#ffd23f':'#ff7a1a',{emissive:i%2?'#ffd23f':'#ff7a1a',emissiveIntensity:2}),-19.5+i*3,7.05+U,17.1,0,false));
+    return {step:(dt,t)=>bulbs.forEach((b,i)=>b.visible=(Math.floor(t*2)+i)%3!==0), solids:[solid(-21,17,.7,.7,7+U),solid(21,17,.7,.7,7+U),solid(0,17,15,.5,2.7,{y:7.65+U})]};
   },
   crane(g, size){
     const out = [], up = size.h - 8, inner = g; g = new THREE.Group(); g.position.y = up; inner.add(g);   // the crane rides higher in a taller hall
