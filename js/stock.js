@@ -6,7 +6,7 @@
 // During a run the shares wait in S.pending. A reset pays them out, together with the pay multiplier they add.
 const STOCK_PER = 3, STOCK_COINS = 1e6;
 // Past BIG shares in one run (Hot stock not counted) each further share takes far more coins: 10 times the Stock
-// takes 10^(2/BIG_POW) = about 15,000 times the coins, not 100. Tuned so Solid gold takes about 8 to 9 hours of perfect play.
+// takes 10^(2/BIG_POW) = about 15,000 times the coins, not 100. Solid gold (SOLID_COST) sets how long the long game is.
 const BIG = 1e6, BIG_POW = .48;
 const sharesAt = coins => { const n = STOCK_PER*Math.sqrt(coins/STOCK_COINS); return n <= BIG ? n : BIG*Math.pow(n/BIG, BIG_POW); };
 const coinsAt = shares => { const n = shares <= BIG ? shares : BIG*Math.pow(shares/BIG, 1/BIG_POW); return Math.pow(n/STOCK_PER, 2)*STOCK_COINS; };   // the other way round
