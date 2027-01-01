@@ -10,10 +10,10 @@ const EVENTS = {
   drought: {name:'Drought',           good:false, secs:60, weight:3, jobs:.06,           text:'New jobs come in much slower'},
   rain:    {name:'Rainy day',         good:false, secs:60, weight:3, work:.5, jobs:.5, world:'earth', text:'Rain cuts everyone\'s productivity in half'},
   hurricane:{name:'Hurricane',        good:false, secs:25, weight:.8, work:.5, jobs:.5, world:'earth', text:'Half speed, and tools can get damaged'},   // very rare: about 1 event in 27
+  current: {name:'Strong current',    good:false, secs:60, weight:3, work:.5, jobs:.5, world:'sea', text:'The current cuts everyone\'s productivity in half'},
+  kraken:  {name:'Kraken attack',     good:false, secs:25, weight:.8, work:.5, jobs:.5, world:'sea', text:'Half speed, and tools can get damaged'},   // the Deep Sea's hurricane
   dust:    {name:'Dust storm',        good:false, secs:60, weight:3, work:.5, jobs:.5, world:'moon', text:'Moon dust cuts everyone\'s productivity in half'},
   meteor:  {name:'Meteor shower',     good:false, secs:25, weight:.8, work:.5, jobs:.5, world:'moon', text:'Half speed, and tools can get damaged'},   // the Moon's hurricane
-  solar:   {name:'Solar storm',       good:false, secs:60, weight:3, work:.5, jobs:.5, world:'space', text:'Solar flares cut everyone\'s productivity in half'},
-  debris:  {name:'Asteroid shower',   good:false, secs:25, weight:.8, work:.5, jobs:.5, world:'space', text:'Half speed, and tools can get damaged'},   // Deep Space's hurricane
   power:   {name:'Power cut',         good:false, secs:30, weight:2, work:.5,            text:'Everyone works at half speed'},
   inspect: {name:'Safety inspection', good:false, secs:20, weight:2, crew:0,             text:'Your crew has to stop. You can still work'},
   steel:   {name:'Steel shortage',    good:false, secs:45, weight:2, price:1.3,          text:'All coin prices are 30% higher'}
@@ -27,7 +27,7 @@ const DRY = new THREE.Color(0xf3cfa8), WET = new THREE.Color(0x8d98a3), side = n
 function stepRain(dt){
   const storm = ev.id === 'hurricane' ? 1 : 0, e = 1 - Math.exp(-1.6*dt); ev.wet += ((storm || ev.id === 'rain' ? 1 : 0) - ev.wet)*e; ev.gale += (storm - ev.gale)*e;
   if (ev.wet < .004) ev.wet = 0; if (ev.gale < .004) ev.gale = 0;
-  sky.material.uniforms.wet.value = ev.wet; sky.material.uniforms.time.value = T*(1 + ev.gale*2); scene.fog.color.lerpColors(DRY, WET, ev.wet).multiplyScalar(1 - .35*ev.gale); scene.fog.near = 55 - 27*ev.wet; scene.fog.far = 170 - 40*ev.wet - 40*ev.gale;
+  sky.material.uniforms.wet.value = ev.wet; sky.material.uniforms.time.value = T*(1 + ev.gale*2); scene.fog.color.lerpColors(DRY, WET, ev.wet).multiplyScalar(1 - .35*ev.gale); scene.fog.near = (LOOK[S.world].near || 55) - 27*ev.wet; scene.fog.far = (LOOK[S.world].far || 170) - 40*ev.wet - 40*ev.gale;
   rain.visible = ev.wet > .02; rain.material.opacity = ev.wet*(.42 + .15*ev.gale); if (!rain.visible) return;
   const wrap = (v,c,s) => c + ((v - c) % s + s) % s - s/2, c = camera.position; side.set(1,0,0).applyQuaternion(camera.quaternion);
   const w = .014, sx = side.x*w, sz = side.z*w, len = .8 + ev.gale*.5, lean = -.06 - ev.gale*.75;
@@ -70,7 +70,7 @@ function endEvent(quiet){
   if (!ev.id) return; const e = EVENTS[ev.id]; ev.id = null; ev.gap = EVENT_GAP; ev.roll = EVENT_EVERY; retag(); refreshPads(); drawEvent(); if (!quiet && !e.gift) tone(e.good ? 440 : 587,.18,'triangle',.16);
 }
 function pickEvent(){
-  const list = Object.keys(EVENTS).filter(k => k !== ev.last && (EVENTS[k].world || S.world) === S.world && !(k === 'inspect' && !S.workers) && !(/hurricane|meteor|debris/.test(k) && !breakable().length)), sum = list.reduce((a,k) => a + EVENTS[k].weight, 0);
+  const list = Object.keys(EVENTS).filter(k => k !== ev.last && (EVENTS[k].world || S.world) === S.world && !(k === 'inspect' && !S.workers) && !(/hurricane|meteor|kraken/.test(k) && !breakable().length)), sum = list.reduce((a,k) => a + EVENTS[k].weight, 0);
   let r = Math.random()*sum; return list.find(k => (r -= EVENTS[k].weight) < 0) || list[0];
 }
 function stepEvents(dt){
@@ -83,8 +83,8 @@ function stepEvents(dt){
     if (ev.id === 'holiday' && Math.random() < dt*28) spark(x,7,z,1,Math.random() < .6 ? '#ffd23f' : '#e0425e',{v:.8,y:-1,g:3,life:2.4});
     if (ev.id === 'drought' && Math.random() < dt*22) spark(x,.4,z,1,'#a87a45',{v:.6,x:3.2,y:.8,g:.3,life:2});
     if (ev.id === 'dust') for (let i = 0; i < 3; i++) spark(p.x-9+Math.random()*12,.3+Math.random()*3.5,p.z+(Math.random()-.5)*22,1,Math.random() < .5 ? '#a4a7b0' : '#7d808a',{v:.8,x:9,y:.4,g:.1,life:1.5});
-    if (ev.id === 'solar') for (let i = 0; i < 2; i++) spark(p.x-10+Math.random()*14,.4+Math.random()*5,p.z+(Math.random()-.5)*22,1,['#ffd23f','#ff8a3c','#ff4fd8'][Math.random()*3|0],{v:.5,x:13,y:.6,g:0,life:1.2});
-    if ((ev.id === 'meteor' || ev.id === 'debris') && !ev.hit && ev.t < EVENTS[ev.id].secs - 9) stormHit();
+    if (ev.id === 'current') for (let i = 0; i < 3; i++) spark(p.x-11+Math.random()*13,.3+Math.random()*5,p.z+(Math.random()-.5)*22,1,Math.random() < .6 ? '#bff4ff' : '#4fb8c9',{v:.7,x:11,y:.5,g:0,life:1.4});
+    if ((ev.id === 'meteor' || ev.id === 'kraken') && !ev.hit && ev.t < EVENTS[ev.id].secs - 9) stormHit();
     if (ev.id === 'power' && Math.random() < dt*3){ const b = bays[Math.random()*SHOPS[S.shop].bays|0]; spark(b.x,3,b.z,8,'#8fd8ff',{v:3,life:.4}); }
     if (ev.id === 'hurricane') stepStorm(dt);
     if (ev.t <= 0) endEvent(); return;

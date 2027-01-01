@@ -1,4 +1,4 @@
-// The Moon and moving between worlds: a second shop with its own coins, tools and crew. This file holds the
+// The Moon, the third shop, and moving between worlds. This file holds the Moon's
 // scenery, the rocket that carries you between the shops, and the switch itself.
 const moonYard = new THREE.Group(), moonSolids = []; moonYard.visible = false; scene.add(moonYard);
 const PADX = -35, PADZ = 26;                                      // where the rocket stands, on both worlds
@@ -37,14 +37,14 @@ const PADX = -35, PADZ = 26;                                      // where the r
   moonSolids.push(...solids.splice(keep));
 }
 // ---- the rocket stands on both worlds once the Stock exchange is open
-const rocket = new THREE.Group(), launch = new THREE.Group(); scene.add(rocket, launch); rocket.visible = launch.visible = false;
+const rocket = new THREE.Group(), rocketShip = new THREE.Group(), seaShip = new THREE.Group(), launch = new THREE.Group(); scene.add(rocket, launch); rocket.add(rocketShip, seaShip); seaShip.visible = false;   // a submarine in the Deep Sea, a rocket everywhere else rocket.visible = launch.visible = false;
 {
   cyl(launch,3.4,3.7,.3,'#39424e',PADX,.1,PADZ,24); cyl(launch,3,3,.08,'#ffc21a',PADX,.27,PADZ,24); cyl(launch,2.6,2.6,.1,'#4b5a6b',PADX,.29,PADZ,24);
   box(launch,.5,9,.5,'#c9482f',PADX-3,4.5,PADZ-1.4); for (const y of [2.5,5,7.5]) box(launch,1.8,.2,.3,'#c9482f',PADX-2.1,y,PADZ-1.4);
   rocket.position.set(PADX,0,PADZ); const w = mat('#f3f6f9',{roughness:.3,metalness:.2}), r = mat('#e8622a',{roughness:.35});
-  cyl(rocket,1.25,1.1,5,w,0,3.7,0,20); cyl(rocket,.75,1.25,1.4,w,0,6.9,0,20); cyl(rocket,.02,.75,1.5,r,0,8.35,0,20); cyl(rocket,1.28,1.28,.35,r,0,2.6,0,20); cyl(rocket,.5,.9,.8,'#30363f',0,.85,0,16);
-  const q = cyl(rocket,.55,.55,.12,mat('#ffd23f',STEEL),0,5.2,1.2,20); q.rotation.x = 1.571; const v = cyl(rocket,.42,.42,.16,mat('#46d8ff',{emissive:'#1e8fc0',emissiveIntensity:.8,roughness:.1}),0,5.2,1.22,20); v.rotation.x = 1.571;
-  for (let i = 0; i < 4; i++){ const a = i*1.571+.785, f = box(rocket,.16,2,1.3,r,Math.sin(a)*1.55,1.5,Math.cos(a)*1.55,.05); f.rotation.y = a; }
+  cyl(rocketShip,1.25,1.1,5,w,0,3.7,0,20); cyl(rocketShip,.75,1.25,1.4,w,0,6.9,0,20); cyl(rocketShip,.02,.75,1.5,r,0,8.35,0,20); cyl(rocketShip,1.28,1.28,.35,r,0,2.6,0,20); cyl(rocketShip,.5,.9,.8,'#30363f',0,.85,0,16);
+  const q = cyl(rocketShip,.55,.55,.12,mat('#ffd23f',STEEL),0,5.2,1.2,20); q.rotation.x = 1.571; const v = cyl(rocketShip,.42,.42,.16,mat('#46d8ff',{emissive:'#1e8fc0',emissiveIntensity:.8,roughness:.1}),0,5.2,1.22,20); v.rotation.x = 1.571;
+  for (let i = 0; i < 4; i++){ const a = i*1.571+.785, f = box(rocketShip,.16,2,1.3,r,Math.sin(a)*1.55,1.5,Math.cos(a)*1.55,.05); f.rotation.y = a; }
 }
 let rocketSolid = null;
 function showRocket(){
@@ -54,23 +54,23 @@ function showRocket(){
 
 // ---- which world is on screen
 const W = () => WORLDS[S.world];
-const isOpen = w => w === 'earth' || !!S[w];                      // S.moon and S.space say what is unlocked
+const isOpen = w => w === 'earth' || !!S[w];                      // S.sea and S.moon say what is unlocked
 const nextWorld = () => WORLD_IDS.find(w => !isOpen(w));
 const otherWorlds = () => WORLD_IDS.filter(w => w !== S.world && isOpen(w));   // unlocked worlds you are not in
-const allShops = () => S.space ? 'all three shops' : 'both shops';
+const allShops = () => S.moon ? 'all three shops' : 'both shops';
 let painted = 'earth';
 const LOOK = {                                                   // sky, fog and light of each world
   earth:{fog:0xf3cfa8, sun:0xffe0b0, hemi:0xcfe6ff, low:0xb89a7c},
-  moon:{back:'#05070d', fog:0x2b2e38, sun:0xffffff, hemi:0xb9c8e6, low:0x6d7079},
-  space:{back:'#04050f', fog:0x141a3a, sun:0xe6efff, hemi:0xa9b8ff, low:0x3d4a7a}
+  sea:{fog:0x0f6283, sun:0xfff6e2, hemi:0xaeeaf2, low:0x4f8a90, near:26, far:128},
+  moon:{back:'#05070d', fog:0x2b2e38, sun:0xffffff, hemi:0xb9c8e6, low:0x6d7079}
 };
 function paintWorld(){
-  helmets(); climbWorld(); coinTheme(); if (painted === S.world) return; const lists = {earth:yardSolids, moon:moonSolids, space:spaceSolids}, l = LOOK[S.world];
+  helmets(); climbWorld(); coinTheme(); if (painted === S.world) return; const lists = {earth:yardSolids, sea:seaSolids, moon:moonSolids}, l = LOOK[S.world];
   for (const s of lists[painted]){ const i = solids.indexOf(s); if (i >= 0) solids.splice(i,1); } solids.push(...lists[S.world]); painted = S.world;
-  yard.visible = sky.visible = S.world === 'earth'; moonYard.visible = S.world === 'moon'; spaceYard.visible = S.world === 'space'; spaceFloor(S.world === 'space'); scene.background = l.back ? new THREE.Color(l.back) : null;
+  yard.visible = sky.visible = S.world === 'earth'; moonYard.visible = S.world === 'moon'; seaYard.visible = S.world === 'sea'; seaFloor(S.world === 'sea'); seaShip.visible = S.world === 'sea'; rocketShip.visible = S.world !== 'sea'; land.dirty = true; scene.background = l.back ? new THREE.Color(l.back) : null;
   DRY.set(l.fog); sun.color.set(l.sun); hemi.color.set(l.hemi); hemi.groundColor.set(l.low); ev.wet = ev.gale = 0;
 }
-function helmets(){ for (const p of [me, ...crew]) p.bubble.visible = S.world !== 'earth'; }
+function helmets(){ for (const p of [me, ...crew]) { p.bubble.visible = S.world !== 'earth'; p.collar.visible = S.world === 'sea'; } }
 const SHOP_KEYS = ['coins','shop','tools','workers','train'];     // what each shop keeps for itself
 const freshShop = () => { const n = START(); return Object.fromEntries(SHOP_KEYS.map(k => [k,n[k]])); };
 function switchShop(to){                                          // park this shop, bring out another one
@@ -88,7 +88,7 @@ function drawTravel(){                                           // one button f
 
 // ---- buying a world and flying there
 function buyWorld(w){
-  if (isOpen(w) || w !== nextWorld() || S.stock < WORLDS[w].unlock) return; S.stock -= WORLDS[w].unlock; S[w] = true; if (w === 'space') S.spv = 2; S.parked[w] = freshShop(); save(true);
+  if (isOpen(w) || w !== nextWorld() || S.stock < WORLDS[w].unlock) return; S.stock -= WORLDS[w].unlock; S[w] = true; S.parked[w] = freshShop(); save(true);
   if (mode === 'menu') closeMenu(); chord([392,523,659,784,1046,1318],.09); travel(w);
 }
 let trip = null; const UP = CALM ? .5 : 2.3, DOWN = CALM ? .4 : 1.9;
@@ -105,7 +105,7 @@ function stepTrip(dt){
     y = CALM ? 0 : Math.pow(Math.max(0,1-t/(DOWN-.2)),2)*26; f.style.opacity = Math.max(0, 1 - t/.4);
     if (t >= DOWN){ trip = null; y = 0; f.style.opacity = 0; me.g.visible = true; mode = 'play'; yaw = 0; pitch = .42; lastLook = T; document.body.classList.remove('fly'); popup(S.world !== 'earth' && S.shop === 1 && !S.workers && !S.coins ? `Welcome to ${W().the}\nA rusty shop is waiting` : `${W().name} shop`); chord([523,784]); }
   }
-  rocket.position.y = y; if (!CALM && (y > .05 || !trip || !trip.over && trip.t > .15)) for (let i = 0; i < 4; i++) spark(PADX+(Math.random()-.5), y+.5, PADZ+(Math.random()-.5), 3, ['#ff7a1a','#ffd23f','#dfe7ee'][i%3], {v:2.4,y:-7,g:2,life:.7});
+  rocket.position.y = y; if (!CALM && (y > .05 || !trip || !trip.over && trip.t > .15)) for (let i = 0; i < 4; i++) spark(PADX+(Math.random()-.5), y+.5, PADZ+(Math.random()-.5), 3, S.world === 'sea' ? '#c9f6ff' : ['#ff7a1a','#ffd23f','#dfe7ee'][i%3], S.world === 'sea' ? {v:2.6,y:1,g:-3,life:1.1} : {v:2.4,y:-7,g:2,life:.7});
 }
 function tripCamera(dt){
   const tall = innerHeight > innerWidth, y = rocket.position.y; want.set(PADX + 8, 5, PADZ + (tall ? 17 : 13)); from.lerp(want, trip && trip.over && trip.t < .1 ? 1 : 1 - Math.exp(-5*dt)); camAt.lerp(want.clone().set(PADX, 4 + y*.75, PADZ), 1 - Math.exp(-8*dt));
@@ -113,7 +113,7 @@ function tripCamera(dt){
 // ---- meteor shower: falling rocks, then two tools drop a tier (see events.js)
 const meteors = [];
 function stepMeteors(dt){
-  if ((ev.id === 'meteor' || ev.id === 'debris') && Math.random() < dt*4){ const p = me.g.position; meteors.push({x:p.x+(Math.random()-.5)*34+9, y:24, z:p.z-4+(Math.random()-.5)*26}); }
+  if (ev.id === 'meteor' && Math.random() < dt*4){ const p = me.g.position; meteors.push({x:p.x+(Math.random()-.5)*34+9, y:24, z:p.z-4+(Math.random()-.5)*26}); }
   for (let i = meteors.length-1; i >= 0; i--){ const m = meteors[i]; m.y -= dt*22; m.x -= dt*8; spark(m.x,m.y,m.z,5,Math.random() < .5 ? '#ff7a1a' : '#ffd23f',{v:.7,g:0,life:.5});
     if (m.y < .3){ spark(m.x,.4,m.z,26,'#ffb45c',{v:5,y:3,life:.7}); if (snd.ctx && snd.on) puff(160,.5,.35,snd.out,0,'lowpass'); meteors.splice(i,1); } }
 }

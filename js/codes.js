@@ -6,12 +6,12 @@ const framed = (() => { try { return self !== top; } catch (e) { return true; } 
 const mayForget = () => framed && !synced;
 const sumOf = s => { let h = 7; for (const c of s) h = (h*31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
 function makeCode(){                                             // only what differs from a new game, so the code stays short
-  const n = START(), d = {v:3}; for (const k in S) if (JSON.stringify(S[k]) !== JSON.stringify(n[k])) d[k] = S[k];
+  const n = START(), d = {v:3, lv:2}; for (const k in S) if (JSON.stringify(S[k]) !== JSON.stringify(n[k])) d[k] = S[k];
   const t = btoa(JSON.stringify(d)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); return `WELD.${t}.${sumOf(t)}`;
 }
 function readCode(text){
   const m = text.replace(/\s/g,'').match(/WELD\.([\w-]+)\.(\w+)/); if (!m || sumOf(m[1]) !== m[2]) return null;
-  try { const d = {...START(), ...JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))}; return good(d) ? d : null; } catch (e) { return null; }
+  try { const p = JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))), d = {...START(), ...p, lv:p.lv || 0}; return good(d) ? d : null; } catch (e) { return null; }
 }
 const codeSay = t => $('codeInfo').textContent = t;
 function openCodes(){

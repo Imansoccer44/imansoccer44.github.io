@@ -1,18 +1,18 @@
-// Each world has its own coins: gold on Earth, silver with craters on the Moon, star crystals in Deep Space.
+// Each world has its own coins: gold on Earth, pearls in their shells in the Deep Sea, silver with craters on the Moon.
 // One drawing is used for the counter, the price signs and the pay labels.
 const COINS = {
   earth:{name:'coins', color:'#ffd23f', bits:['#ffd23f','#ffb300']},
-  moon:{name:'Moon coins', color:'#dfe9f7', bits:['#f2f6fc','#9fb0c6']},
-  space:{name:'Star coins', color:'#7cf0ff', bits:['#38e8ff','#ff4fd8']}
+  sea:{name:'Pearls', color:'#ffd3e0', bits:['#fff1f6','#ff8fa8']},
+  moon:{name:'Moon coins', color:'#dfe9f7', bits:['#f2f6fc','#9fb0c6']}
 };
 const coin = () => COINS[S.world], coinNames = n => `${fmt(n)} ${coin().name}`;
 function drawCoin(g, x, y, r, w = S.world){
   const disc = (x,y,r,c) => { g.fillStyle = c; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); }; g.save(); g.lineJoin = 'round';
-  if (w === 'space'){                                             // a cut crystal, half cyan and half pink
-    const p = [[0,-1],[.78,-.38],[.78,.38],[0,1],[-.78,.38],[-.78,-.38]].map(([a,b]) => [x+a*r,y+b*r]), poly = (q,c) => { g.fillStyle = c; g.beginPath(); q.forEach(v => g.lineTo(...v)); g.closePath(); g.fill(); };
-    g.lineWidth = r*.34; g.strokeStyle = '#14202f'; g.beginPath(); p.forEach(v => g.lineTo(...v)); g.closePath(); g.stroke();
-    const c = [x,y-r*.08], f = ['#8ff6ff','#38c8ff','#8a5cff','#ff4fd8','#ff9be8','#d9fcff']; p.forEach((v,i) => poly([v,p[(i+1)%6],c], f[i]));
-    g.fillStyle = '#ffffff'; g.beginPath(); for (let i = 0; i < 8; i++){ const a = i*.7854, k = r*(i%2 ? .12 : .42); g.lineTo(c[0]+Math.sin(a)*k, c[1]+Math.cos(a)*k); } g.closePath(); g.fill();
+  if (w === 'sea'){                                              // a pearl in an open coral shell
+    const fan = (k,c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x-r*.34*k, y+r*.86*k); for (let i = 0; i <= 6; i++){ const a = -1.25 + i*.4167; g.arc(x+Math.sin(a)*r*.74, y+r*.16-Math.cos(a)*r*.74, r*.24*k, a-3.1, a+.1); } g.lineTo(x+r*.34*k, y+r*.86*k); g.closePath(); g.fill(); };
+    g.strokeStyle = '#14202f'; g.lineWidth = r*.34; fan(1,'#ff7f96'); g.stroke(); fan(1,'#ff7f96');
+    g.strokeStyle = '#ffc2cc'; g.lineWidth = r*.1; g.lineCap = 'round'; for (let i = -2; i <= 2; i++){ g.beginPath(); g.moveTo(x+i*r*.1, y+r*.62); g.lineTo(x+Math.sin(i*.48)*r*.74, y+r*.16-Math.cos(i*.48)*r*.74); g.stroke(); }
+    disc(x,y+r*.2,r*.5,'#c98fa6'); disc(x,y+r*.18,r*.45,'#fff3ee'); disc(x+r*.08,y+r*.28,r*.3,'#ffe0ea'); disc(x-r*.15,y+r*.02,r*.14,'#ffffff');
   } else {
     const [edge,face,rim,mark] = w === 'moon' ? ['#8797ad','#e6edf7','#b9c6d8','#a3b1c6'] : ['#f09a00','#ffe27a','#ffb300','#f09a00'];
     disc(x,y,r*1.16,'#14202f'); disc(x,y,r,edge); disc(x,y,r*.84,face);

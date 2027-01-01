@@ -181,6 +181,6 @@ const builders = {
 };
 // an id with @ is rebuilt at every tier, so it grows with the shop
 const SHOP_PARTS = {1:['garage@1'], 2:['garage2@2'], 3:['walls@3'], 4:['walls@4','lights'], 5:['walls@5','lights','crane@5'], 6:['walls@6','lights','crane@6','mega','arms'], 7:['walls@7','lights','crane@7','mega','arms','tower']};
-const SPACE_PARTS = {1:['spacehut@1'], 2:['spacehut2@2'], 3:['spacewalls@3'], 4:['spacewalls@4','spacelights'], 5:['spacewalls@5','spacelights','crane@5'], 6:['spacewalls@6','spacelights','crane@6','reactors','arms'], 7:['spacewalls@7','spacelights','crane@7','reactors','arms','spacetower']};
 const MOON_PARTS = {1:['moonhut@1'], 2:['moonhut2@2'], 3:['moonwalls@3'], 4:['moonwalls@4','moonlights'], 5:['moonwalls@5','moonlights','crane@5'], 6:['moonwalls@6','moonlights','crane@6','silos','arms'], 7:['moonwalls@7','moonlights','crane@7','silos','arms','moontower']};
-const PARTS = {earth:SHOP_PARTS, moon:MOON_PARTS, space:SPACE_PARTS};
+const SEA_PARTS = {1:['seahut@1'], 2:['seahut2@2'], 3:['seawalls@3'], 4:['seawalls@4','sealights'], 5:['seawalls@5','sealights','crane@5'], 6:['seawalls@6','sealights','crane@6','ballast','arms'], 7:['seawalls@7','sealights','crane@7','ballast','arms','seatower']};
+const PARTS = {earth:SHOP_PARTS, sea:SEA_PARTS, moon:MOON_PARTS};

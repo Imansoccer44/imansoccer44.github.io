@@ -24,7 +24,7 @@ function goldMap(t){                                             // the same pic
 function gild(m){
   if (!m.isMeshStandardMaterial || m.transparent || golds.has(m)) return m;
   let q = goldFrom.get(m); if (q) return q;
-  if (m === slabMat || m === spaceSlab){ q = m.clone(); q.color.set('#565a66'); q.roughness = .3; q.envMapIntensity = .8; goldFrom.set(m, q); golds.add(q); return q; }
+  if (m === slabMat || m === seaSlab){ q = m.clone(); q.color.set('#565a66'); q.roughness = .3; q.envMapIntensity = .8; goldFrom.set(m, q); golds.add(q); return q; }
   if (m.roughness === .1) return m;                               // window glass
   if (m.emissiveIntensity >= 1 && m.emissive.getHex()) return m;   // glowing parts keep their light
   if (m.map) q = goldMat('#ffffff', {map:goldMap(m.map), roughness:.3, emissiveIntensity:.12});

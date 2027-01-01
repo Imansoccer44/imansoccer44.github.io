@@ -55,23 +55,32 @@ const JOBS = [null,
   [['Ship propeller',1],['Rocket engine',1.2],['Robot',1.1]]
 ];
 // Three worlds with the same seven tiers. pay scales every job, cost scales every coin price, stock scales
-// the prices of that world's permanent upgrades. The Moon's prices rise 150 times more than its pay.
-// Deep Space opens at 10 million Stock, which is a pay multiplier of about 200,000x (500 Stock is 11x), so its
-// prices rise that much more again, plus a fifth: at its unlock it plays like the Moon did, only a bit slower.
+// the prices of that world's permanent upgrades. Deep Sea prices rise 150 times more than its pay.
+// The Moon opens at 10 million Stock, which is a pay multiplier of about 200,000x (500 Stock is 11x), so its
+// prices rise that much more again, plus a fifth: at its unlock it plays like the Deep Sea did, only a bit slower.
 const JET_COST = 2000000;                                       // coins, times the world's cost. On sale once that shop is Mega Corp, lost at a reset
 const JET = {lift:6.5, top:38, run:1.3};                        // climb speed, highest flight, how much faster you move in the air
-const MOON_COST = 500, SPACE_COST = 10000000;                   // Stock
+const SEA_COST = 500, MOON_COST = 10000000;                   // Stock
 const WORLDS = {
   earth:{name:'Earth', the:'Earth', pay:1, cost:1, stock:1, gravity:24, sun:1, hemi:1, perm:'perm', dragon:'dragon', dragonId:'dragon'},
-  moon:{name:'Moon', the:'the Moon', on:'on ', pay:20, cost:3000, stock:1, gravity:16, sun:1.15, hemi:.62, from:11, most:182, unlock:MOON_COST, perm:'permMoon', dragon:'dragonMoon', dragonId:'moondragon'},
-  space:{name:'Deep Space', the:'Deep Space', pay:4e8, cost:1.31e15, stock:20000, gravity:8, sun:1.1, hemi:1, from:200000, most:1e12, brandSlow:true, slow:[0, 0, .85, .75, .65, .55, .45, .35], unlock:SPACE_COST, perm:'permSpace', dragon:'dragonSpace', dragonId:'spacedragon'}
+  sea:{name:'Deep Sea', the:'the Deep Sea', on:'in ', pay:20, cost:3000, stock:1, gravity:16, sun:1, hemi:1, from:11, most:182, unlock:SEA_COST, perm:'permSea', dragon:'dragonSea', dragonId:'seadragon'},
+  moon:{name:'Moon', the:'the Moon', pay:4e8, cost:1.31e15, stock:20000, gravity:12, sun:1.15, hemi:.62, from:200000, most:1e12, brandSlow:true, slow:[0, 0, .85, .75, .65, .55, .45, .35], unlock:MOON_COST, perm:'permMoon', dragon:'dragonMoon', dragonId:'moondragon'}
 };
 const WORLD_IDS = Object.keys(WORLDS);
 // Early tiers away from Earth cost more the bigger your pay multiplier is, so they are never over in a minute.
 // from = the multiplier you have when the world unlocks. The effect fades with each tier and is gone at Mega Corp.
-// Deep Space counts Famous brand too (brandSlow) and keeps more of the effect: it stays the slowest world to build up.
+// The Moon counts Famous brand too (brandSlow) and keeps more of the effect: it stays the slowest world to build up.
 const SLOW = [0, 0, .7, .6, .5, .35, .2, .1];                   // by the tier you are buying
 const slowdown = (tier, mult, w, brand = 1) => { const o = WORLDS[w]; return o.from ? Math.pow(Math.min(o.most, Math.max(1, mult*(o.brandSlow ? brand : 1)/o.from)), (o.slow || SLOW)[tier] || 0) : 1; };
+const SEA_JOBS = [null,
+  [['Crab trap',.95],['Sea lamp',.85]],
+  [['Anchor',1],['Diving helmet',1.15]],
+  [['Air tanks',1.1],['Porthole',.95]],
+  [['Sea scooter',1],['Pressure door',1.1]],
+  [['Seabed drill',1.1],['Sonar buoy',1]],
+  [['Treasure chest',1.15],['Pipe valve',.95]],
+  [['Sub propeller',1],['Submarine',1.2],['Robot',1.1]]
+];
 const MOON_JOBS = [null,
   [['Lander leg',.95],['Moon lamp',.85]],
   [['Oxygen tank',1],['Tool sled',1.15]],
@@ -81,16 +90,7 @@ const MOON_JOBS = [null,
   [['Lander',1.15],['Dome frame',.95]],
   [['Station ring',1],['Rocket engine',1.2],['Robot',1.1]]
 ];
-const SPACE_JOBS = [null,
-  [['Hull patch',.95],['Signal beacon',.85]],
-  [['Fuel cell',1],['Cargo pod',1.15]],
-  [['Plasma pipe',1.1],['Ion thruster',.95]],
-  [['Repair drone',1],['Docking ring',1.1]],
-  [['Laser drill',1.1],['Shield core',1]],
-  [['Star telescope',1.15],['Sleep pod',.95]],
-  [['Warp core',1],['Starship',1.2],['Robot',1.1]]
-];
-const jobsFor = (tier, w) => ({earth:JOBS, moon:MOON_JOBS, space:SPACE_JOBS})[w][tier];
+const jobsFor = (tier, w) => ({earth:JOBS, sea:SEA_JOBS, moon:MOON_JOBS})[w][tier];
 const jobPay = (tier, w) => JOB_PAY[tier]*WORLDS[w].pay;
 const CLIMB_SECS = 30;                                          // how long the golden mask on the scrap climb doubles pay
 const HAND_PAY = 2;                                            // a job done by hand pays this many times a crew job

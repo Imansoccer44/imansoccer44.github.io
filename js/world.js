@@ -196,8 +196,9 @@ function makeGuy(o){
   const mask = new THREE.Group(); mask.position.set(0,.22,0); head.add(mask);
   const mk = makeMask(o.mask); mk.position.set(0,-.2,.32); mask.add(mk); mask.rotation.x = -1.35;
   const bubble = new THREE.Mesh(BUBBLE, BUBBLE_M); bubble.position.set(0,.06,.04); bubble.visible = false; bubble.renderOrder = 1; head.add(bubble);
+  const collar = new THREE.Group(); bubble.add(collar); collar.visible = false; { const c = new THREE.Mesh(new THREE.TorusGeometry(.56,.09,8,22), mat('#e6a53c',STEEL)); c.rotation.x = 1.571; c.position.y = -.47; collar.add(c); const v = new THREE.Mesh(new THREE.TorusGeometry(.42,.06,8,20), mat('#e6a53c',STEEL)); v.position.set(0,0,.6); collar.add(v); }   // brass rings make it a diving helmet
   scene.add(g);
-  return {bubble, g, body, legL, legR, armL, armR, head, mask, ph:0, down:0};
+  return {bubble, collar, g, body, legL, legR, armL, armR, head, mask, ph:0, down:0};
 }
 function animGuy(p, speed, dt, air, welding){
   p.ph += dt*speed*1.55;
